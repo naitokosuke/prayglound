@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Secrets を登録したあと、Actions の画面から main を配り直せる
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,23 +40,38 @@ jobs:
       - run: pnpm exec cf deploy --prebuilt --dry-run
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
     environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      # Secrets が未登録なら配信を飛ばし、失敗にはしない
+      - id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::production の Secrets (CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID) が未登録なので配信を飛ばした"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
         with:
           version: 12.26.0
-      - uses: actions/setup-node@v4
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm fetch-assets
-      - run: pnpm exec cf build
-      - run: pnpm exec cf deploy --prebuilt
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm fetch-assets
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm exec cf build
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm exec cf deploy --prebuilt
