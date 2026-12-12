@@ -7,3 +7,6 @@ minimumReleaseAgeExclude:
   - vize
   - "@vizejs/*"
   - unkernel
+allowBuilds:
+  # workerd の postinstall は本体の確認だけで、本体は optionalDependencies で入る
+  workerd: false

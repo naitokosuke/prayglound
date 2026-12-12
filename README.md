@@ -38,6 +38,25 @@ vp run check        # 型検査、lint、整形、テスト (pre-commit でも�
 vp build
 ```
 
+## 配信
+
+[Cloudflare Workers](https://developers.cloudflare.com/workers/) に [cf](https://developers.cloudflare.com/cf/) (Cloudflare の CLI) で配る。設定は `cloudflare.config.ts`
+
+```sh
+pnpm fetch-assets
+pnpm deploy:check   # ビルドして、何も上げずに確かめる
+pnpm deploy         # cf auth login で Cloudflare にサインインしてから
+```
+
+- Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
+- COOP/COEP は静的アセットには `public/_headers`、Worker の応答には `deploy/worker.ts` が付ける
+- 配信先の確認: `SMOKE_BASE_URL=<配信先の URL> pnpm smoke` で、イメージと環境のファイルを配信先から取って DieHard の検査まで通す
+
+GitHub Actions (`.github/workflows/deploy.yml`) は main への push で配る。リポジトリの Settings > Secrets and variables > Actions に次の 2 つが要る
+
+- `CLOUDFLARE_API_TOKEN`: Cloudflare の API トークン (テンプレート「Edit Cloudflare Workers」)
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare のアカウント ID
+
 ## 構成
 
 [docs/architecture.md](docs/architecture.md) を参照
@@ -50,10 +69,10 @@ vp build
 | `src/app/`     | 組み立て。ここだけが全部を知る                             |
 | `envs/`        | 教材ごとの環境宣言                                         |
 | `lessons/`     | 教材の仕様                                                 |
+| `deploy/`      | 配信 (Cloudflare Workers)。アプリのコードを知らない        |
 
 ## 既知の制限
 
 - カーネルはページのスレッドで動く (1 CPU)。Worker と OPFS、複数 CPU は次の段階で入れる
 - ゲストが外と通信できるのは環境のファイル取得だけ。apt などを使うには Wisp プロキシの置き場所を決める必要がある
 - tla2tools.jar の GitHub Releases は CORS を許さないので、配信元の `/mirror/` に置いている
-- Debian のイメージは 78 MB あり、Cloudflare Pages の 1 ファイル 25 MiB の上限を超える。本番の置き場所は未定

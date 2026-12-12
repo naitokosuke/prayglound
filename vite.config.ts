@@ -1,4 +1,6 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
+import { splitLargeFiles } from "./deploy/split-plugin.ts";
 
 // content mappers は tsconfig.tsrs.json に分離している (Oxlint の type aware lint が読めないため)
 // tsconfig.core.json は lib から DOM を外し、src/core が DOM に依存していないことを検査する
@@ -8,7 +10,7 @@ const typecheck = [
 ].join(" && ");
 
 // unkernel を複数 CPU で動かすには cross-origin isolated なページが要る
-// 本番の配信では public/_headers が同じヘッダを付ける
+// 本番の配信では public/_headers (静的アセット) と deploy/worker.ts (分割したファイル) が同じヘッダを付ける
 const isolation = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
@@ -23,6 +25,8 @@ const layer = (group: string[], message: string) => {
 };
 
 export default defineConfig({
+  // Cloudflare Workers に配る (cloudflare.config.ts)。25 MiB を超えるファイルは分割して Worker が配る
+  plugins: [cloudflare(), splitLargeFiles()],
   server: { headers: isolation },
   preview: { headers: isolation },
   worker: { format: "es" },
@@ -89,6 +93,13 @@ export default defineConfig({
         rules: layer(
           ["vue", "vue/*", "@vue/*", "**/ui/**", "**/app/**"],
           "src/runtime は画面を知らない。core の接続口を unkernel で実装するだけにする。",
+        ),
+      },
+      {
+        files: ["deploy/**"],
+        rules: layer(
+          ["vue", "vue/*", "@vue/*", "unkernel", "unkernel/*", "**/src/**"],
+          "deploy は配信だけを受け持ち、アプリのコードを知らない。",
         ),
       },
       {

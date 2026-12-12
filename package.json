@@ -9,7 +9,9 @@
     "preview": "vp preview",
     "fetch-assets": "node scripts/fetch-assets.ts",
     "smoke": "node scripts/smoke.ts",
-    "prepare": "vp config --hooks --no-agent"
+    "prepare": "vp config --hooks --no-agent",
+    "deploy:check": "cf build && cf deploy --prebuilt --dry-run",
+    "deploy": "cf build && cf deploy --prebuilt"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
@@ -18,8 +20,10 @@
     "vue": "^3.6.0-rc.17"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@types/node": "^26.6.11",
     "@vizejs/vite-plugin": "^0.827.0",
+    "cf": "^1.1.0",
     "tsrs": "7.1.0-beta.tsrs7",
     "typescript": "7.1.0-beta",
     "typescript-native": "npm:typescript@7.1.0-beta",

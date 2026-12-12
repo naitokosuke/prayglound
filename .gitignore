@@ -29,3 +29,7 @@ dist-ssr
 # 取得した大きなファイル (scripts/fetch-assets.mjs が置く)
 public/distros/
 public/mirror/
+
+# Cloudflare の生成物
+.cloudflare/
+.wrangler/
