@@ -1,0 +1,77 @@
+<script setup lang="ts" vapor>
+// xterm.js で端末を描く。つなぐ先は write と onOutput を持つものなら何でもよい
+import { FitAddon } from "@xterm/addon-fit";
+import { Terminal } from "@xterm/xterm";
+import "@xterm/xterm/css/xterm.css";
+import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+
+export interface TerminalPort {
+  onOutput(listener: (bytes: Uint8Array) => void): () => void;
+  write(data: string): Promise<void>;
+  resize(size: { cols: number; rows: number }): void;
+}
+
+const { port } = defineProps<{ port: TerminalPort }>();
+const host = useTemplateRef<HTMLDivElement>("host");
+
+const terminal = new Terminal({
+  convertEol: false,
+  cursorBlink: true,
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+  fontSize: 14,
+});
+const fit = new FitAddon();
+terminal.loadAddon(fit);
+
+let stop: (() => void) | undefined;
+let observer: ResizeObserver | undefined;
+
+onMounted(() => {
+  const element = host.value;
+  if (element === null) {
+    return;
+  }
+  terminal.open(element);
+  fit.fit();
+  const size = fit.proposeDimensions();
+  if (size !== undefined) {
+    port.resize(size);
+  }
+  stop = port.onOutput((bytes) => {
+    terminal.write(bytes);
+  });
+  terminal.onData((data) => {
+    void port.write(data).catch((error: unknown) => {
+      console.error(error);
+    });
+  });
+  terminal.onResize(({ cols, rows }) => {
+    port.resize({ cols, rows });
+  });
+  observer = new ResizeObserver(() => {
+    fit.fit();
+  });
+  observer.observe(element);
+  terminal.focus();
+});
+
+onBeforeUnmount(() => {
+  stop?.();
+  observer?.disconnect();
+  terminal.dispose();
+});
+</script>
+
+<template>
+  <div ref="host" class="terminal" />
+</template>
+
+<style scoped>
+.terminal {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  background: #000;
+  padding: 6px;
+}
+</style>
