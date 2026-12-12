@@ -1,5 +1,7 @@
 // ブラウザと同じ runtime を Node の unkernel で動かし、環境の組み立てから TLC の検査までを確かめる
 // 先に pnpm fetch-assets を実行しておく。Node 24.20 以上: pnpm smoke
+// SMOKE_BASE_URL に配信先 (例: https://prayglound.example.workers.dev) を渡すと、
+// イメージと環境のファイルをそこから取る。配信の確認に使う
 import { readFile } from "node:fs/promises";
 import { fetchDistro } from "unkernel/node";
 import { sh, writeTextFile } from "../src/core/environment.ts";
@@ -11,10 +13,19 @@ const mirror = new URL("../public/mirror/", import.meta.url);
 const lesson = new URL("../lessons/diehard/", import.meta.url);
 const seconds = (t0: number): string => ((performance.now() - t0) / 1000).toFixed(2);
 
+const base = process.env["SMOKE_BASE_URL"];
+const remote = base === undefined || base === "" ? undefined : new URL("/", base);
+
 let t0 = performance.now();
 const { env } = await bootUnkernel({
-  distro: await fetchDistro("debian"),
-  assetSource: async (hash) => new Response(await readFile(new URL(hash, mirror))),
+  distro:
+    remote === undefined
+      ? await fetchDistro("debian")
+      : new URL("distros/debian.erofs", remote).href,
+  assetSource: async (hash) =>
+    remote === undefined
+      ? new Response(await readFile(new URL(hash, mirror)))
+      : fetch(new URL(`mirror/${hash}`, remote)),
 });
 console.log(`起動: ${seconds(t0)} 秒`);
 

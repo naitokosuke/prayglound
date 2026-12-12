@@ -46,6 +46,21 @@ envs/tla-tlc/env.ts (宣言: ファイルの url と sha256、組み立てのシ
 - 組み立て済みかは宣言の `ready` で確かめ、済んでいれば何もしない
 - ブラウザでは変更を IndexedDB のデータディスクに残す。1 つのタブだけが書けるよう Web Locks で守る
 
+## 配信
+
+```text
+cf build (Vite と Cloudflare の Vite プラグイン)
+  │ クライアントのビルド結果のうち 25 MiB を超えるファイルを分割する (deploy/split-plugin.ts)
+  │   /distros/debian.erofs → .part000 から .part003、目録 /_large-files.json
+  ▼
+Workers: 静的アセットに有るパスはそのまま返す (_headers で COOP/COEP)
+  │ 無いパスだけ Worker (deploy/worker.ts) に来る
+  ▼
+目録にあれば、Range を分割ファイルごとの範囲に分け、順につないで 206 で返す
+```
+
+unkernel はイメージを Range 要求で少しずつ読み、すべての応答に 206 と Content-Range を求める。Worker はこれを満たし、ETag にはファイル全体の sha256 を使う
+
 ## 次に入れるもの
 
 1. カーネルを Worker で動かし、データディスクを OPFS にする (速い)。cross-origin isolated なら複数 CPU
