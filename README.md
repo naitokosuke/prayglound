@@ -52,13 +52,14 @@ pnpm deploy         # cf auth login で Cloudflare にサインインしてか�
 - COOP/COEP は静的アセットには `public/_headers`、Worker の応答には `deploy/worker.ts` が付ける
 - 配信先の確認: `SMOKE_BASE_URL=<配信先の URL> pnpm smoke` で、イメージと環境のファイルを配信先から取って DieHard の検査まで通す
 
-GitHub Actions (`.github/workflows/deploy.yml`) は PR ごとに dry-run を行い、main への push で配る
+GitHub Actions (`.github/workflows/deploy.yml`) は PR ごとに dry-run を行い、main への push で配る。Secrets が未登録のあいだは配信の段を飛ばし、失敗にはしない
 
 Cloudflare の API は GitHub Actions の OIDC に公式には対応していない (2026-12 時点、cf の CI の手引きも API トークンを使う)。そこで有効期限と権限を絞った API トークンを、main からしか読めない Environment に置く
 
 1. Cloudflare の「My Profile > API Tokens」で、テンプレート「Edit Cloudflare Workers」から API トークンを作る。対象のアカウントを 1 つに絞り、有効期限 (TTL) を付ける
 2. GitHub のリポジトリの「Settings > Environments」で `production` を作り、「Deployment branches and tags」を `main` だけにする
 3. `production` の Environment secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` (Cloudflare のダッシュボードで確かめられるアカウント ID) を登録する
+4. Actions の「Deploy」から main を選んで「Run workflow」を押すと、次の push を待たずに配れる
 
 ## 構成
 
