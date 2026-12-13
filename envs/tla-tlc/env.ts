@@ -3,6 +3,7 @@ import type { EnvSpec } from "../../src/core/env-spec.ts";
 /**
  * TLA+ と TLC の環境
  *
+ * 組み立てると tlc コマンドが使える (~/.local/bin/tlc)
  * Java は PyPI の jdk4py (OpenJDK 25, aarch64) から取る。PyPI は CORS を許すのでブラウザが直接取れる
  * tla2tools.jar の GitHub Releases は CORS を許さないので、配信元の /mirror/ に置く (scripts/fetch-assets.ts)
  * tla2tools.jar は安定版 (Latest) の v1.7.4 に固定する。v1.8.0 は pre-release で、同じ URL のファイルが
@@ -42,7 +43,4 @@ export const tlaTlc: EnvSpec = {
   ],
   ready:
     '"$PREFIX/jre/bin/java" -version && test -f "$PREFIX/tla2tools.jar" && test -x "$PREFIX/bin/tlc"',
-  smoke: "tlc -workers 1 DieHard",
 };
-
-export const envs: readonly EnvSpec[] = [tlaTlc];

@@ -1,7 +1,8 @@
 /**
- * 教材ごとの環境の宣言
+ * 道具の環境の宣言
  *
  * どの道具をどこから取り、どう組み立てるかをデータで書く。アプリのコードは道具を知らない
+ * 宣言は envs/<id>/env.ts に置き、envs/index.ts に登録する
  * 組み立ては Linux の中のシェルで行い、ファイルはハッシュで検証する
  */
 import { shellQuote } from "./environment.ts";
@@ -19,13 +20,12 @@ export interface EnvAsset {
 export interface EnvSpec {
   readonly id: string;
   readonly title: string;
+  /** 外から取るファイル。Linux に最初からある道具だけを使う環境は空にする */
   readonly assets: readonly EnvAsset[];
-  /** 組み立て。$ASSETS に取得したファイル、$PREFIX に入れる先がある */
+  /** 組み立て。$ASSETS に取得したファイル、$PREFIX に入れる先がある。assets が空なら要らない */
   readonly setup: readonly string[];
   /** 組み立て済みかを確かめるコマンド。0 で終われば setup を飛ばす */
   readonly ready: string;
-  /** 確かめに使う例。教材の最初の検査と同じものにする */
-  readonly smoke?: string;
 }
 
 /** ゲストからファイルを取りにいくときのホスト名。ホスト側が fetch() で答える */
@@ -57,8 +57,11 @@ export const validateEnvSpec = (spec: EnvSpec): string[] => {
       errors.push(`${asset.name}: url は https にする`);
     }
   }
-  if (spec.setup.length === 0) {
-    errors.push("setup が空");
+  if (spec.assets.length > 0 && spec.setup.length === 0) {
+    errors.push("assets を使う setup が空");
+  }
+  if (spec.ready.trim() === "") {
+    errors.push("ready が空");
   }
   return errors;
 };

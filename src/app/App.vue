@@ -1,16 +1,23 @@
 <script setup lang="ts" vapor>
 // vapor 属性がないと Vize が VaporComponent として型付けしない
 import { onMounted, shallowRef } from "vue";
+import FileEditor from "../ui/FileEditor.vue";
 import TerminalView from "../ui/TerminalView.vue";
 import { useLab } from "./useLab.ts";
 
 const lab = useLab();
-const { phase, support, terminal, measurements, log } = lab;
+const { phase, support, terminal, measurements, log, envs, envId, lessons, lessonId, draft } = lab;
 const copied = shallowRef(false);
 
 onMounted(() => {
   void lab.inspect();
 });
+
+const onRunInput = (event: Event): void => {
+  if (event.target instanceof HTMLInputElement) {
+    lab.setRun(event.target.value);
+  }
+};
 
 const copyReport = async (): Promise<void> => {
   await navigator.clipboard.writeText(lab.report());
@@ -22,7 +29,7 @@ const copyReport = async (): Promise<void> => {
   <main class="lab">
     <header>
       <h1>prayglound</h1>
-      <p>ブラウザの中の Linux で、形式手法の道具を組み立てて動かす</p>
+      <p>ブラウザの中の Linux で、道具を組み立てて動かす</p>
     </header>
 
     <section aria-label="このブラウザの対応状況" class="support">
@@ -39,11 +46,45 @@ const copyReport = async (): Promise<void> => {
       <button type="button" :disabled="phase !== 'idle' && phase !== 'failed'" @click="lab.boot">
         1. Linux を起動
       </button>
-      <button type="button" :disabled="phase !== 'ready'" @click="lab.install"
-      >2. TLA+ の環境を組み立てる</button>
-      <button type="button" :disabled="phase !== 'ready'" @click="lab.checkDieHard"
-      >3. DieHard を TLC で検査</button>
       <span class="phase">状態: {{ phase }}</span>
+    </section>
+
+    <section aria-label="環境" class="actions">
+      <label>
+        2. 環境
+        <select v-model="envId">
+          <option v-for="spec in envs" :key="spec.id" :value="spec.id">{{ spec.title }}</option>
+        </select>
+      </label>
+      <button type="button" :disabled="phase !== 'ready'" @click="lab.install">組み立てる</button>
+      <span class="hint">組み立てた道具は端末からも使える</span>
+    </section>
+
+    <section aria-label="例" class="actions">
+      <label>
+        3. 例
+        <select v-model="lessonId" :disabled="lessons.length === 0">
+          <option v-for="lesson in lessons" :key="lesson.id" :value="lesson.id">{{
+            lesson.title
+          }}</option>
+        </select>
+      </label>
+      <button type="button" :disabled="phase !== 'ready' || lessons.length === 0" @click="lab.run"
+      >実行</button>
+      <span v-if="lessons.length === 0" class="hint">この環境の例はまだない</span>
+    </section>
+
+    <section v-if="draft !== undefined" aria-label="例のファイル" class="draft">
+      <FileEditor class="pane" :files="draft.files" @edit="lab.edit" />
+      <div class="actions">
+        <label class="command">
+          実行するコマンド
+          <input type="text" :value="draft.run" spellcheck="false" @input="onRunInput">
+        </label>
+        <button type="button" :disabled="!draft.edited" @click="lab.reset">元に戻す</button>
+      </div>
+      <p class="hint"
+      >ファイルとコマンドは書き換えて実行できる。書き換えると期待の値とは突き合わせない</p>
     </section>
 
     <section aria-label="計測結果" class="results">
@@ -74,7 +115,7 @@ const copyReport = async (): Promise<void> => {
         >起動すると、ここに Debian の端末が開きます</p>
         <TerminalView v-else :port="terminal" />
       </section>
-      <section aria-label="組み立てと検査の出力" class="pane">
+      <section aria-label="組み立てと実行の出力" class="pane">
         <pre class="log">{{ log }}</pre>
       </section>
     </div>
@@ -93,10 +134,33 @@ const copyReport = async (): Promise<void> => {
   gap: 8px;
   align-items: center;
 
-  & button {
+  margin-top: 8px;
+
+  & button,
+  & select {
     min-height: 44px;
     padding: 0 14px;
   }
+}
+.draft {
+  margin-top: 12px;
+}
+.command {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+
+  & input {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+.hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 .problem {
   color: var(--color-danger);
@@ -109,7 +173,7 @@ const copyReport = async (): Promise<void> => {
 }
 .pane {
   min-height: 360px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border);
 }
 .log {
   margin: 0;

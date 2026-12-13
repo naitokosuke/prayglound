@@ -1,0 +1,16 @@
+import type { EnvSpec } from "../src/core/env-spec.ts";
+import { jq } from "./jq/env.ts";
+import { node } from "./node/env.ts";
+import { perl } from "./perl/env.ts";
+import { python } from "./python/env.ts";
+import { shell } from "./shell/env.ts";
+import { tlaTlc } from "./tla-tlc/env.ts";
+
+/**
+ * 環境の登録
+ *
+ * 画面の選択肢、fetch-assets、smoke はここに並んだものだけを使う。並べた順に画面に出て、最初のものが既定になる
+ * 既定は取得するものがないシェルにして、起動してすぐ試せるようにする
+ * 道具を足すときは envs/<id>/env.ts を書いてここに加える。アプリのコードは変えない
+ */
+export const envs: readonly EnvSpec[] = [shell, python, node, perl, jq, tlaTlc];
