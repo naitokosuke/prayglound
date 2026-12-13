@@ -13,5 +13,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "envs", "scripts", "deploy", "vite.config.ts", "cloudflare.config.ts"]
+  "include": [
+    "src",
+    "envs",
+    "scripts",
+    "deploy",
+    "tooling",
+    "vite.config.ts",
+    "cloudflare.config.ts"
+  ]
 }

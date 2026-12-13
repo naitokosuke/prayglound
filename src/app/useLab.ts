@@ -1,8 +1,8 @@
 import { shallowRef } from "vue";
 import { type Environment, type TerminalSession, writeTextFile } from "../core/environment.ts";
 import { installScript } from "../core/env-spec.ts";
-import { type BrowserSupport, checkBrowserSupport } from "../runtime/support.ts";
-import { bootUnkernel, type Persistence } from "../runtime/unkernel.ts";
+import type { BrowserSupport } from "../runtime/support.ts";
+import type { Persistence } from "../runtime/unkernel.ts";
 import { tlaTlc } from "../../envs/tla-tlc/env.ts";
 import dieHardCfg from "../../lessons/diehard/DieHard.cfg?raw";
 import dieHardTla from "../../lessons/diehard/DieHard.tla?raw";
@@ -101,6 +101,8 @@ const startLinux = async (
   record: (label: string, ms: number, note?: string) => void,
 ): Promise<{ env: Environment; terminal: TerminalSession }> => {
   const t0 = now();
+  // unkernel は 1 MB を超える。最初の描画を待たせないよう、使うときに読み込む
+  const { bootUnkernel } = await import("../runtime/unkernel.ts");
   const { env, persistence } = await bootUnkernel({
     distro: `${import.meta.env.BASE_URL}distros/debian.erofs`,
     persistent,
@@ -153,6 +155,8 @@ export const useLab = () => {
   const checkDieHard = (): Promise<void> => step((current) => runDieHard(current, recorder));
 
   const inspect = async (): Promise<void> => {
+    // 対応状況を調べるにも unkernel が要る。画面を出してから読み込む
+    const { checkBrowserSupport } = await import("../runtime/support.ts");
     support.value = await checkBrowserSupport();
   };
 

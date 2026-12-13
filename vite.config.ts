@@ -1,6 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
 import { splitLargeFiles } from "./deploy/split-plugin.ts";
+import { chunkBudget } from "./tooling/chunk-budget.ts";
 
 // content mappers は tsconfig.tsrs.json に分離している (Oxlint の type aware lint が読めないため)
 // tsconfig.core.json は lib から DOM を外し、src/core が DOM に依存していないことを検査する
@@ -24,9 +25,20 @@ const layer = (group: string[], message: string) => {
   return { "no-restricted-imports": rule };
 };
 
+// unkernel の dist/_chunks/core.mjs は圧縮後も約 610 kB ある 1 つのモジュールで、Rolldown でも分けられない
+// 起動するときに初めて読み込むので、最初の描画は待たせない (src/app/useLab.ts)
+const exempt = [
+  {
+    module: /\/unkernel\/dist\/_chunks\/core\.mjs$/u,
+    reason: "unkernel 本体の 1 モジュール。分けられず、起動時に dynamic import する",
+  },
+];
+
 export default defineConfig({
   // Cloudflare Workers に配る (cloudflare.config.ts)。25 MiB を超えるファイルは分割して Worker が配る
-  plugins: [cloudflare(), splitLargeFiles()],
+  // チャンクの大きさは chunkBudget が見るので、Vite 自身の警告は切る
+  plugins: [cloudflare(), splitLargeFiles(), chunkBudget(exempt)],
+  build: { chunkSizeWarningLimit: Number.POSITIVE_INFINITY },
   server: { headers: isolation },
   preview: { headers: isolation },
   worker: { format: "es" },
