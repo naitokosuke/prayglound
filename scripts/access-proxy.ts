@@ -3,7 +3,6 @@
 // そこで 127.0.0.1 に中継を立て、unkernel にはその URL を渡す
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 
 export interface ServiceToken {
   clientId: string;
@@ -37,6 +36,48 @@ const plain = (res: ServerResponse, status: number, message: string) => {
   res.end(`${message}\n`);
 };
 
+// service token と、配信先に渡してよい要求ヘッダだけを組む
+const upstreamHeaders = (req: IncomingMessage, token: ServiceToken): Headers => {
+  const headers = new Headers({
+    "CF-Access-Client-Id": token.clientId,
+    "CF-Access-Client-Secret": token.clientSecret,
+    "Accept-Encoding": "identity",
+  });
+  for (const name of FORWARDED) {
+    const value = req.headers[name];
+    if (typeof value === "string") {
+      headers.set(name, value);
+    }
+  }
+  return headers;
+};
+
+// 配信先の応答を、圧縮まわりのヘッダを除いてそのまま返す。受け手が詰まったら待つ
+const relay = async (response: Response, req: IncomingMessage, res: ServerResponse) => {
+  const passed: Record<string, string> = {};
+  response.headers.forEach((value, name) => {
+    if (!DROPPED.has(name)) {
+      passed[name] = value;
+    }
+  });
+  res.writeHead(response.status, passed);
+  if (response.body === null || req.method === "HEAD") {
+    res.end();
+    return;
+  }
+  const sink = new WritableStream<Uint8Array>({
+    write: async (chunk) => {
+      if (!res.write(chunk)) {
+        await once(res, "drain");
+      }
+    },
+    close: () => {
+      res.end();
+    },
+  });
+  await response.body.pipeTo(sink);
+};
+
 const forward = async (
   req: IncomingMessage,
   res: ServerResponse,
@@ -53,21 +94,10 @@ const forward = async (
     plain(res, 400, "配信先の外には中継しない");
     return;
   }
-  const headers = new Headers({
-    "CF-Access-Client-Id": token.clientId,
-    "CF-Access-Client-Secret": token.clientSecret,
-    "Accept-Encoding": "identity",
-  });
-  for (const name of FORWARDED) {
-    const value = req.headers[name];
-    if (typeof value === "string") {
-      headers.set(name, value);
-    }
-  }
   // リダイレクトは追わない。追うと service token を別のホストへ送ってしまう
   const response = await fetch(target, {
     method: req.method,
-    headers,
+    headers: upstreamHeaders(req, token),
     redirect: "manual",
   });
   if (response.status >= 300 && response.status < 400) {
@@ -75,29 +105,7 @@ const forward = async (
     plain(res, 502, `${target.pathname}: Access が service token を通さず、サインインへ回した`);
     return;
   }
-  const passed: Record<string, string> = {};
-  response.headers.forEach((value, name) => {
-    if (!DROPPED.has(name)) {
-      passed[name] = value;
-    }
-  });
-  res.writeHead(response.status, passed);
-  if (response.body === null || req.method === "HEAD") {
-    res.end();
-    return;
-  }
-  // 受け手が詰まったら待つ
-  const sink = new WritableStream<Uint8Array>({
-    write: async (chunk) => {
-      if (!res.write(chunk)) {
-        await once(res, "drain");
-      }
-    },
-    close: () => {
-      res.end();
-    },
-  });
-  await response.body.pipeTo(sink);
+  await relay(response, req, res);
 };
 
 /** origin へ service token を付けて中継するサーバを 127.0.0.1 に立てる */
@@ -114,7 +122,11 @@ export const startAccessProxy = async (origin: URL, token: ServiceToken): Promis
   await new Promise<void>((resolve) => {
     server.listen(0, "127.0.0.1", resolve);
   });
-  const { port } = server.address() as AddressInfo;
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("中継の待ち受けポートを得られなかった");
+  }
+  const { port } = address;
   return {
     url: new URL(`http://127.0.0.1:${String(port)}/`),
     close: async () => {
