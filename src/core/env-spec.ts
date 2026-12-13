@@ -20,8 +20,9 @@ export interface EnvAsset {
 export interface EnvSpec {
   readonly id: string;
   readonly title: string;
+  /** 外から取るファイル。Linux に最初からある道具だけを使う環境は空にする */
   readonly assets: readonly EnvAsset[];
-  /** 組み立て。$ASSETS に取得したファイル、$PREFIX に入れる先がある */
+  /** 組み立て。$ASSETS に取得したファイル、$PREFIX に入れる先がある。assets が空なら要らない */
   readonly setup: readonly string[];
   /** 組み立て済みかを確かめるコマンド。0 で終われば setup を飛ばす */
   readonly ready: string;
@@ -56,8 +57,11 @@ export const validateEnvSpec = (spec: EnvSpec): string[] => {
       errors.push(`${asset.name}: url は https にする`);
     }
   }
-  if (spec.setup.length === 0) {
-    errors.push("setup が空");
+  if (spec.assets.length > 0 && spec.setup.length === 0) {
+    errors.push("assets を使う setup が空");
+  }
+  if (spec.ready.trim() === "") {
+    errors.push("ready が空");
   }
   return errors;
 };

@@ -28,3 +28,10 @@ test("sha256 でファイルを引ける", () => {
   expect(findAsset([spec], "a".repeat(64))?.name).toBe("a.jar");
   expect(findAsset([spec], "b".repeat(64))).toBeUndefined();
 });
+
+test("Linux に最初からある道具だけの環境は setup が要らない", () => {
+  const builtIn: EnvSpec = { id: "sh", title: "sh", assets: [], setup: [], ready: "command -v sh" };
+  expect(validateEnvSpec(builtIn)).toEqual([]);
+  expect(validateEnvSpec({ ...spec, setup: [] })).toEqual(["assets を使う setup が空"]);
+  expect(validateEnvSpec({ ...builtIn, ready: " " })).toEqual(["ready が空"]);
+});

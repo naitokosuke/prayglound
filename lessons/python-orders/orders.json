@@ -1,0 +1,5 @@
+[
+  { "item": "coffee", "price": "1.10", "quantity": 1 },
+  { "item": "cookie", "price": "0.55", "quantity": 2 },
+  { "item": "coffee", "price": "1.10", "quantity": 1 }
+]

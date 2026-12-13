@@ -1,6 +1,10 @@
 import type { LessonSpec } from "../src/core/lesson-spec.ts";
 import { dieHard } from "./diehard/lesson.ts";
 import { jqBasics } from "./jq-basics/lesson.ts";
+import { nodePrimes } from "./node-primes/lesson.ts";
+import { perlScores } from "./perl-scores/lesson.ts";
+import { pythonOrders } from "./python-orders/lesson.ts";
+import { shellWords } from "./shell-words/lesson.ts";
 
 /**
  * 例の登録
@@ -8,4 +12,11 @@ import { jqBasics } from "./jq-basics/lesson.ts";
  * 例は lessons/<id>/lesson.ts に宣言し、使うファイルを同じディレクトリに置いてここに加える
  * 画面は選んだ環境の例をここに並んだ順に出す。アプリのコードは変えない
  */
-export const lessons: readonly LessonSpec[] = [dieHard, jqBasics];
+export const lessons: readonly LessonSpec[] = [
+  shellWords,
+  pythonOrders,
+  nodePrimes,
+  perlScores,
+  jqBasics,
+  dieHard,
+];

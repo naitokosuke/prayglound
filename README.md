@@ -8,19 +8,29 @@
 
 - ブラウザで Debian を起動し、端末を開く
 - 登録された環境から 1 つを選んで組み立てる。ファイルは sha256 で確かめる。組み立てた道具は端末からも使える
-  - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
+  - シェル (bash、awk、sed など Debian にあるもの。取得なし)
+  - Python 3.13 (conda-forge の CPython と標準ライブラリが使う共有ライブラリ)
+  - Node.js 24 (nodejs.org の公式バイナリ。TypeScript もそのまま動く)
+  - Perl 5.40 (Debian にあるもの。取得なし)
   - jq (公式の静的バイナリ)
+  - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
 - 環境ごとの例を選んで実行し、出力の要約と各段階の時間を表にする
-  - DieHard を TLC で検査する
-  - jq で JSON を絞り込む
+  - シェルで単語を数える、Python で注文を集計する、TypeScript で素数を数える、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
 
 ## 道具と例を足す
 
-1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、組み立てのシェル、組み立て済みかを確かめるコマンド)
+1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、組み立てのシェル、組み立て済みかを確かめるコマンド)。Debian に最初からある道具だけを使うなら、取るファイルと組み立ては空でよい
 2. `envs/index.ts` の一覧に加える
 3. 例を付けるなら `lessons/<id>/lesson.ts` に宣言し (`LessonSpec`: 使う環境、置くファイル、実行するコマンド、出力から拾う要約と期待する値)、ファイルを同じディレクトリに置いて `lessons/index.ts` に加える
 
-画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない。`jq` の環境と例がその最小の見本になっている
+画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない。見本は次のとおり
+
+- 取得なし: `envs/shell`、`envs/perl`
+- バイナリ 1 つ: `envs/jq`
+- 公式の tar.xz を展開: `envs/node`
+- conda-forge のパッケージを並べる: `envs/python` (`envs/conda-forge.ts` が url と展開の行を作る)。conda-forge は aarch64 向けに Ruby、Go、R、Lua、Julia なども配っているので、同じ形で足せる
+
+ゲストは aarch64 の Debian 13 (glibc 2.41) なので、linux-aarch64 (arm64) 向けのバイナリを選ぶ
 
 ## 動かし方
 
@@ -68,7 +78,7 @@ vp run deploy           # ビルドして配る
 
 `pnpm deploy` は pnpm に組み込みの別のコマンドなので、配信には必ず `vp run deploy` を使う
 
-- Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
+- Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB、Node.js 31 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
 - COOP/COEP は静的アセットには `public/_headers`、Worker の応答には `deploy/worker.ts` が付ける
 - 配信先の確認: `SMOKE_BASE_URL=<配信先の URL> vp run smoke` で、イメージと環境のファイルを配信先から取って、すべての例まで通す
   - 配信先を Access で守っているときは、`CF_ACCESS_CLIENT_ID` と `CF_ACCESS_CLIENT_SECRET` に service token を渡す (次の「Cloudflare Access で守る」)
@@ -119,6 +129,6 @@ Cloudflare の API は GitHub Actions の OIDC に公式には対応していな
 ## 既知の制限
 
 - カーネルはページのスレッドで動く (1 CPU)。Worker と OPFS、複数 CPU は次の段階で入れる
-- ゲストが外と通信できるのは環境のファイル取得だけ。apt などを使うには Wisp プロキシの置き場所を決める必要がある
-- GitHub Releases (tla2tools.jar、jq) は CORS を許さないので、配信元の `/mirror/` に置いている
+- ゲストが外と通信できるのは環境のファイル取得だけ。そのため Linux の中から `pip install`、`npm install`、`apt` などでパッケージを入れることはできない。入れるには Wisp プロキシの置き場所を決める必要がある
+- 環境のファイルは `fetch-assets` が配信元の `/mirror/` にも置き、ブラウザはそちらを先に取る。GitHub Releases (tla2tools.jar、jq) は CORS を許さないので、`/mirror/` がないと取れない
 - ゲストは aarch64 なので、環境のバイナリは aarch64 のものを選ぶ

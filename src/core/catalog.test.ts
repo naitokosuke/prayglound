@@ -36,6 +36,6 @@ test("id の重なりと、登録されていない環境を見つける", () =>
 });
 
 test("宣言それぞれの間違いも集める", () => {
-  const bad: Catalog = { envs: [{ ...tool, setup: [] }], lessons: [] };
-  expect(validateCatalog(bad)).toEqual(["環境 tool: setup が空"]);
+  const bad: Catalog = { envs: [{ ...tool, ready: "" }], lessons: [] };
+  expect(validateCatalog(bad)).toEqual(["環境 tool: ready が空"]);
 });
