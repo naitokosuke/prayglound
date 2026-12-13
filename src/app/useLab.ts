@@ -1,12 +1,18 @@
-import { shallowRef } from "vue";
+import { computed, shallowRef, watch } from "vue";
+import { findEnv, lessonsFor } from "../core/catalog.ts";
 import { type Environment, type TerminalSession, writeTextFile } from "../core/environment.ts";
-import { installScript } from "../core/env-spec.ts";
+import { type EnvSpec, installScript } from "../core/env-spec.ts";
+import {
+  checkExpect,
+  type LessonSpec,
+  lessonDir,
+  lessonScript,
+  summarize,
+} from "../core/lesson-spec.ts";
 import type { BrowserSupport } from "../runtime/support.ts";
 import type { Persistence } from "../runtime/unkernel.ts";
-import { tlaTlc } from "../../envs/tla-tlc/env.ts";
-import dieHardCfg from "../../lessons/diehard/DieHard.cfg?raw";
-import dieHardTla from "../../lessons/diehard/DieHard.tla?raw";
 import { browserAssetSource } from "./assets.ts";
+import { catalog, readLessonFile } from "./catalog.ts";
 
 export type Phase = "idle" | "booting" | "ready" | "busy" | "failed";
 
@@ -18,7 +24,6 @@ export interface Measurement {
 }
 
 const now = (): number => performance.now();
-const STATES = /(\d+) distinct states found/u;
 const PERSISTENCE_NOTE: Record<Persistence, string> = {
   persistent: "変更を IndexedDB に保存",
   snapshot: "別のタブが使用中のため保存なし",
@@ -73,26 +78,41 @@ const runScript = async (
 
 type Recorder = ReturnType<typeof useRecorder>;
 
-/** TLA+ の環境を組み立てる。組み立て済みなら確かめるだけ */
-const installTla = async (env: Environment, { record, append }: Recorder): Promise<void> => {
+/** 環境を組み立てる。組み立て済みなら確かめるだけ。組み立てられたら true */
+const installEnv = async (
+  env: Environment,
+  spec: EnvSpec,
+  { record, append }: Recorder,
+): Promise<boolean> => {
   const t0 = now();
-  const { code, stdout } = await runScript(env, installScript(tlaTlc), append);
+  const { code, stdout } = await runScript(env, installScript(spec), append);
   const note = stdout.includes("組み立て済み") ? "組み立て済みを確認しただけ" : "取得と展開";
-  record(`${tlaTlc.title} の組み立て`, now() - t0, `${note}、終了コード ${String(code)}`);
+  record(`${spec.title} の組み立て`, now() - t0, `${note}、終了コード ${String(code)}`);
+  return code === 0;
 };
 
-/** DieHard を TLC で検査する */
-const runDieHard = async (env: Environment, { record, append }: Recorder): Promise<void> => {
-  await writeTextFile(env, "/home/user/lessons/diehard/DieHard.tla", dieHardTla);
-  await writeTextFile(env, "/home/user/lessons/diehard/DieHard.cfg", dieHardCfg);
-  const t0 = now();
-  const { code, stdout } = await runScript(
-    env,
-    `cd ~/lessons/diehard && ${tlaTlc.smoke ?? "true"}`,
-    append,
+/** 例のファイルを置いて実行し、要約と期待との違いを記録する */
+const runLesson = async (
+  env: Environment,
+  lesson: LessonSpec,
+  { record, append }: Recorder,
+): Promise<void> => {
+  await Promise.all(
+    lesson.files.map(async (name) => {
+      await writeTextFile(env, `${lessonDir(lesson)}/${name}`, await readLessonFile(lesson, name));
+    }),
   );
-  const states = STATES.exec(stdout)?.[1] ?? "不明";
-  record("DieHard の検査 (TLC)", now() - t0, `状態数 ${states}、終了コード ${String(code)}`);
+  const t0 = now();
+  const { code, stdout } = await runScript(env, lessonScript(lesson), append);
+  const ms = now() - t0;
+  const summary = summarize(lesson, stdout);
+  const label = lesson.summary?.label ?? "要約";
+  const notes = [
+    ...(summary === undefined ? [] : [`${label} ${summary === "" ? "不明" : summary}`]),
+    `終了コード ${String(code)}`,
+    ...checkExpect(lesson, { exitCode: code, stdout }).map((error) => `期待と違う: ${error}`),
+  ];
+  record(lesson.title, ms, notes.join("、"));
 };
 
 /** Linux を起動して端末を開く。起動と最初のコマンドの時間を記録する */
@@ -115,16 +135,27 @@ const startLinux = async (
   return { env, terminal: await env.openTerminal({ cols: 100, rows: 30 }) };
 };
 
-/** 起動、環境の組み立て、検査を順に行い、それぞれの時間を記録する */
-export const useLab = () => {
+/** Linux の起動と、起動したあとの作業の順番待ち */
+const useLinux = (recorder: Recorder) => {
   const phase = shallowRef<Phase>("idle");
-  const support = shallowRef<BrowserSupport>();
   const terminal = shallowRef<TerminalSession>();
-  const recorder = useRecorder();
-  const { record, append } = recorder;
   const persistent = new URLSearchParams(location.search).get("fresh") !== "1";
   let env: Environment | undefined;
 
+  const boot = async (): Promise<void> => {
+    phase.value = "booting";
+    try {
+      const started = await startLinux(persistent, recorder.record);
+      env = started.env;
+      terminal.value = started.terminal;
+      phase.value = "ready";
+    } catch (error) {
+      recorder.append(`起動に失敗: ${String(error)}\n`);
+      phase.value = "failed";
+    }
+  };
+
+  /** 起動していれば作業を 1 つ行う。失敗は出力に書いて、次の作業を受け付ける */
   const step = async (task: (current: Environment) => Promise<void>): Promise<void> => {
     if (env === undefined) {
       return;
@@ -133,26 +164,69 @@ export const useLab = () => {
     try {
       await task(env);
     } catch (error) {
-      append(`\n失敗: ${String(error)}\n`);
+      recorder.append(`\n失敗: ${String(error)}\n`);
     }
     phase.value = "ready";
   };
 
-  const boot = async (): Promise<void> => {
-    phase.value = "booting";
-    try {
-      const started = await startLinux(persistent, record);
-      env = started.env;
-      terminal.value = started.terminal;
-      phase.value = "ready";
-    } catch (error) {
-      append(`起動に失敗: ${String(error)}\n`);
-      phase.value = "failed";
-    }
-  };
+  return { phase, terminal, boot, step };
+};
 
-  const install = (): Promise<void> => step((current) => installTla(current, recorder));
-  const checkDieHard = (): Promise<void> => step((current) => runDieHard(current, recorder));
+/** 環境と例の選択。環境を替えると、その環境の最初の例を選び直す */
+const useSelection = () => {
+  const envId = shallowRef(catalog.envs[0]?.id ?? "");
+  const lessons = computed(() => lessonsFor(catalog, envId.value));
+  const lessonId = shallowRef(lessons.value[0]?.id ?? "");
+  watch(envId, () => {
+    lessonId.value = lessons.value[0]?.id ?? "";
+  });
+  const lesson = (): LessonSpec | undefined =>
+    lessons.value.find((candidate) => candidate.id === lessonId.value);
+  return { envs: catalog.envs, envId, lessons, lessonId, lesson };
+};
+
+/** 環境を組み立てる。このページで組み立てを確かめた環境は、force でない限り飛ばす */
+const useInstaller = (recorder: Recorder) => {
+  const installed = new Set<string>();
+  return async (current: Environment, id: string, force = false): Promise<boolean> => {
+    const spec = findEnv(catalog, id);
+    if (spec === undefined) {
+      recorder.append(`\n環境 ${id} は登録されていません\n`);
+      return false;
+    }
+    if (installed.has(id) && !force) {
+      return true;
+    }
+    const ok = await installEnv(current, spec, recorder);
+    if (ok) {
+      installed.add(id);
+    }
+    return ok;
+  };
+};
+
+/** 起動、環境の組み立て、例の実行を行い、それぞれの時間を記録する */
+export const useLab = () => {
+  const support = shallowRef<BrowserSupport>();
+  const recorder = useRecorder();
+  const { phase, terminal, boot, step } = useLinux(recorder);
+  const selection = useSelection();
+  const ensureEnv = useInstaller(recorder);
+
+  /** 選んだ環境を組み立てる。組み立てた道具は端末からも使える */
+  const install = (): Promise<void> =>
+    step(async (current) => {
+      await ensureEnv(current, selection.envId.value, true);
+    });
+
+  /** 選んだ例を実行する。環境がまだなら先に組み立てる */
+  const run = (): Promise<void> =>
+    step(async (current) => {
+      const lesson = selection.lesson();
+      if (lesson !== undefined && (await ensureEnv(current, lesson.env))) {
+        await runLesson(current, lesson, recorder);
+      }
+    });
 
   const inspect = async (): Promise<void> => {
     // 対応状況を調べるにも unkernel が要る。画面を出してから読み込む
@@ -160,5 +234,5 @@ export const useLab = () => {
     support.value = await checkBrowserSupport();
   };
 
-  return { phase, support, terminal, ...recorder, inspect, boot, install, checkDieHard };
+  return { phase, support, terminal, ...selection, ...recorder, inspect, boot, install, run };
 };

@@ -1,5 +1,5 @@
 import { findAsset } from "../core/env-spec.ts";
-import { envs } from "../../envs/tla-tlc/env.ts";
+import { envs } from "../../envs/index.ts";
 
 /**
  * ゲストが求めたファイルをブラウザで取る

@@ -1,11 +1,11 @@
 // 開発用の配信ファイルを public/ に置く
 // - public/distros/debian.erofs: unkernel の Debian イメージ (78 MB)
-// - public/mirror/<sha256>: 環境宣言のファイル (CORS を許さない取得元のため)
+// - public/mirror/<sha256>: 登録された環境 (envs/index.ts) のファイル (CORS を許さない取得元のため)
 // vp run fetch-assets で動かす
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { fetchDistro } from "unkernel/node";
-import { envs } from "../envs/tla-tlc/env.ts";
+import { envs } from "../envs/index.ts";
 import type { EnvAsset } from "../src/core/env-spec.ts";
 
 const root = new URL("../public/", import.meta.url);

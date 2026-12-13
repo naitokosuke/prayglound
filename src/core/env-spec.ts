@@ -1,7 +1,8 @@
 /**
- * 教材ごとの環境の宣言
+ * 道具の環境の宣言
  *
  * どの道具をどこから取り、どう組み立てるかをデータで書く。アプリのコードは道具を知らない
+ * 宣言は envs/<id>/env.ts に置き、envs/index.ts に登録する
  * 組み立ては Linux の中のシェルで行い、ファイルはハッシュで検証する
  */
 import { shellQuote } from "./environment.ts";
@@ -24,8 +25,6 @@ export interface EnvSpec {
   readonly setup: readonly string[];
   /** 組み立て済みかを確かめるコマンド。0 で終われば setup を飛ばす */
   readonly ready: string;
-  /** 確かめに使う例。教材の最初の検査と同じものにする */
-  readonly smoke?: string;
 }
 
 /** ゲストからファイルを取りにいくときのホスト名。ホスト側が fetch() で答える */

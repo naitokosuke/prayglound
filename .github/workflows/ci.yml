@@ -18,7 +18,7 @@ jobs:
       - run: vp run check
       - run: vp build
 
-  # ブラウザと同じ runtime を Node の unkernel で動かし、環境の組み立てから TLC の検査までを通す
+  # ブラウザと同じ runtime を Node の unkernel で動かし、登録された環境をすべて組み立て、例を期待と突き合わせる
   smoke:
     runs-on: ubuntu-latest
     steps:

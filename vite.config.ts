@@ -115,6 +115,13 @@ export default defineConfig({
         ),
       },
       {
+        files: ["src/app/**", "scripts/**"],
+        rules: layer(
+          ["**/envs/*/**", "**/lessons/*/**"],
+          "環境と例は一覧 (envs/index.ts、lessons/index.ts) から受け取る。特定の道具や例を直に読まない。",
+        ),
+      },
+      {
         files: ["src/ui/**"],
         rules: layer(
           ["unkernel", "unkernel/*", "**/core/**", "**/runtime/**", "**/app/**"],
