@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Vite+ と .node-version の Node、devEngines の pnpm を用意して vp install まで行う
-      - uses: voidzero-dev/setup-vp@v1.21.2
+      - uses: voidzero-dev/setup-vp@v1.22.1
         with:
           node-version-file: .node-version
           cache: true
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: voidzero-dev/setup-vp@v1.21.2
+      - uses: voidzero-dev/setup-vp@v1.22.1
         with:
           node-version-file: .node-version
           cache: true
