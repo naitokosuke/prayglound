@@ -58,6 +58,7 @@ vp run deploy           # ビルドして配る
 - Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
 - COOP/COEP は静的アセットには `public/_headers`、Worker の応答には `deploy/worker.ts` が付ける
 - 配信先の確認: `SMOKE_BASE_URL=<配信先の URL> vp run smoke` で、イメージと環境のファイルを配信先から取って DieHard の検査まで通す
+  - 配信先を Access で守っているときは、`CF_ACCESS_CLIENT_ID` と `CF_ACCESS_CLIENT_SECRET` に service token を渡す (次の「Cloudflare Access で守る」)
 
 GitHub Actions も [setup-vp](https://github.com/voidzero-dev/setup-vp) で同じ `vp` を使う。`.github/workflows/deploy.yml` は PR ごとに dry-run を行い、main への push で配る。Secrets が未登録のあいだは配信の段を飛ばし、失敗にはしない
 
@@ -67,6 +68,26 @@ Cloudflare の API は GitHub Actions の OIDC に公式には対応していな
 2. GitHub のリポジトリの「Settings > Environments」で `production` を作り、「Deployment branches and tags」を `main` だけにする
 3. `production` の Environment secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` (Cloudflare のダッシュボードで確かめられるアカウント ID) を登録する
 4. Actions の「Deploy」から main を選んで「Run workflow」を押すと、次の push を待たずに配れる
+
+### Cloudflare Access で守る
+
+配信先は [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) で、GitHub でサインインした本人だけが開けるようにする。Access の設定は `cloudflare.config.ts` では書けないので、ダッシュボードで行う。公開リポジトリなので、通すメールアドレスはここに書かない
+
+- Access は Worker の前で止めるので、通らなかった要求は Worker にも静的アセットにも届かない
+- Access のポリシーは GitHub のユーザー名では書けない。GitHub がサインイン時に返すメールアドレスを「Emails」で通し、「Login Methods」で GitHub を必須にする。GitHub では確認済みのメールアドレスは 1 つのアカウントにしか付かないので、実質そのアカウントだけになる。GitHub 側でそのアドレスを外すと入れなくなるので、そのときはポリシーも直す
+- サインインの cookie (`CF_Authorization`) は同じ origin の要求すべてに付くので、Range 要求、Web Worker からの取得、COOP/COEP はそのまま動く
+- セッションが切れたまま使い続けると、イメージの取得がサインインへ回されて失敗する。ページを読み直せばサインインし直せる
+
+1. Cloudflare の「Zero Trust」を有効にする (Free プランは 50 人まで無料)。チーム名は「Zero Trust > Settings」で確かめる
+2. GitHub の「Settings > Developer settings > OAuth Apps > New OAuth App」で OAuth App を作る。Homepage URL は `https://<チーム名>.cloudflareaccess.com`、Authorization callback URL は `https://<チーム名>.cloudflareaccess.com/cdn-cgi/access/callback`。Client ID を控え、client secret を作る
+3. 「Zero Trust > Integrations > Identity providers」で GitHub を追加し、Client ID と client secret を入れる。保存して GitHub で Authorize し、「Test」で GitHub が返すメールアドレスを確かめる
+4. 「Workers & Pages > prayglound > Settings > Domains & Routes」で、workers.dev の「Enable Cloudflare Access」を押す。Preview URLs も使うなら同じく有効にする
+5. 「Zero Trust > Access」で、できたポリシー (`prayglound - Production`、Preview URLs は `Cloudflare Workers Preview URLs`) を次の形に直す。アプリケーションの Login methods も GitHub だけにする
+   - Action: Allow
+   - Include: Emails に手順 3 で確かめたアドレス
+   - Require: Login Methods に GitHub
+6. smoke 用の service token を「Zero Trust > Access > Service credentials > Service Tokens」で作る (期限を付ける)。アプリケーションに Action が Service Auth、Include が Service Token (この token) のポリシーを足す。Client ID と secret は作ったときにしか表示されないので、パスワードマネージャに置く
+7. 確かめる。プライベートウィンドウで開くと GitHub のサインインに回り、別の GitHub アカウントでは入れない。`curl -sI https://prayglound.<サブドメイン>.workers.dev/` は cloudflareaccess.com への 302 を返す。`CF_ACCESS_CLIENT_ID=... CF_ACCESS_CLIENT_SECRET=... SMOKE_BASE_URL=https://prayglound.<サブドメイン>.workers.dev vp run smoke` は DieHard の検査まで通る
 
 ## 構成
 
