@@ -1,8 +1,6 @@
 <script setup lang="ts" vapor>
 // xterm.js で端末を描く。つなぐ先は write と onOutput を持つものなら何でもよい
-import { FitAddon } from "@xterm/addon-fit";
-import { Terminal } from "@xterm/xterm";
-import "@xterm/xterm/css/xterm.css";
+// xterm は約 500 kB あり、端末を開くまで要らないので、表示するときに読み込む
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 
 export interface TerminalPort {
@@ -14,30 +12,37 @@ export interface TerminalPort {
 const { port } = defineProps<{ port: TerminalPort }>();
 const host = useTemplateRef<HTMLDivElement>("host");
 
-const terminal = new Terminal({
-  convertEol: false,
-  cursorBlink: true,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-  fontSize: 14,
-});
-const fit = new FitAddon();
-terminal.loadAddon(fit);
+let disposed = false;
+let cleanup: (() => void) | undefined;
 
-let stop: (() => void) | undefined;
-let observer: ResizeObserver | undefined;
+const loadXterm = () =>
+  Promise.all([
+    import("@xterm/xterm"),
+    import("@xterm/addon-fit"),
+    import("@xterm/xterm/css/xterm.css"),
+  ]);
 
-onMounted(() => {
+onMounted(async () => {
+  const [{ Terminal }, { FitAddon }] = await loadXterm();
   const element = host.value;
-  if (element === null) {
+  if (disposed || element === null) {
     return;
   }
+  const terminal = new Terminal({
+    convertEol: false,
+    cursorBlink: true,
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+    fontSize: 14,
+  });
+  const fit = new FitAddon();
+  terminal.loadAddon(fit);
   terminal.open(element);
   fit.fit();
   const size = fit.proposeDimensions();
   if (size !== undefined) {
     port.resize(size);
   }
-  stop = port.onOutput((bytes) => {
+  const stop = port.onOutput((bytes) => {
     terminal.write(bytes);
   });
   terminal.onData((data) => {
@@ -48,17 +53,21 @@ onMounted(() => {
   terminal.onResize(({ cols, rows }) => {
     port.resize({ cols, rows });
   });
-  observer = new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     fit.fit();
   });
   observer.observe(element);
   terminal.focus();
+  cleanup = () => {
+    stop();
+    observer.disconnect();
+    terminal.dispose();
+  };
 });
 
 onBeforeUnmount(() => {
-  stop?.();
-  observer?.disconnect();
-  terminal.dispose();
+  disposed = true;
+  cleanup?.();
 });
 </script>
 
