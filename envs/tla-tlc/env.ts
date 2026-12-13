@@ -4,7 +4,9 @@ import type { EnvSpec } from "../../src/core/env-spec.ts";
  * TLA+ と TLC の環境
  *
  * Java は PyPI の jdk4py (OpenJDK 25, aarch64) から取る。PyPI は CORS を許すのでブラウザが直接取れる
- * tla2tools.jar の GitHub Releases は CORS を許さないので、配信元の /mirror/ に置く (scripts/fetch-assets.mjs)
+ * tla2tools.jar の GitHub Releases は CORS を許さないので、配信元の /mirror/ に置く (scripts/fetch-assets.ts)
+ * tla2tools.jar は安定版 (Latest) の v1.7.4 に固定する。v1.8.0 は pre-release で、同じ URL のファイルが
+ * 差し替えられ (2026-12-12 に確認)、sha256 の照合が通らなくなる
  */
 export const tlaTlc: EnvSpec = {
   id: "tla-tlc",
@@ -18,9 +20,9 @@ export const tlaTlc: EnvSpec = {
     },
     {
       name: "tla2tools.jar",
-      url: "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar",
-      sha256: "f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a",
-      size: 4_515_705,
+      url: "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
+      sha256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
+      size: 2_274_532,
     },
   ],
   setup: [
