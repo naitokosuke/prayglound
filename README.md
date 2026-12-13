@@ -9,8 +9,10 @@
 - ブラウザで Debian を起動し、端末を開く
 - 登録された環境から 1 つを選んで組み立てる。ファイルは sha256 で確かめる。組み立てた道具は端末からも使える
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
+  - jq (公式の静的バイナリ)
 - 環境ごとの例を選んで実行し、出力の要約と各段階の時間を表にする
   - DieHard を TLC で検査する
+  - jq で JSON を絞り込む
 
 ## 道具と例を足す
 
@@ -18,7 +20,7 @@
 2. `envs/index.ts` の一覧に加える
 3. 例を付けるなら `lessons/<id>/lesson.ts` に宣言し (`LessonSpec`: 使う環境、置くファイル、実行するコマンド、出力から拾う要約と期待する値)、ファイルを同じディレクトリに置いて `lessons/index.ts` に加える
 
-画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない
+画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない。`jq` の環境と例がその最小の見本になっている
 
 ## 動かし方
 
@@ -43,7 +45,7 @@ http://localhost:5173/ を開き、Linux を起動してから環境を選んで
 
 ```sh
 vp run smoke          # Node の unkernel で起動し、すべての環境を組み立て、すべての例を期待と突き合わせる
-node scripts/smoke.ts diehard     # 環境か例の id を渡すと、それだけを確かめる
+node scripts/smoke.ts jq-basics   # 環境か例の id を渡すと、それだけを確かめる
 ```
 
 ## 検査
@@ -118,5 +120,5 @@ Cloudflare の API は GitHub Actions の OIDC に公式には対応していな
 
 - カーネルはページのスレッドで動く (1 CPU)。Worker と OPFS、複数 CPU は次の段階で入れる
 - ゲストが外と通信できるのは環境のファイル取得だけ。apt などを使うには Wisp プロキシの置き場所を決める必要がある
-- GitHub Releases (tla2tools.jar) は CORS を許さないので、配信元の `/mirror/` に置いている
+- GitHub Releases (tla2tools.jar、jq) は CORS を許さないので、配信元の `/mirror/` に置いている
 - ゲストは aarch64 なので、環境のバイナリは aarch64 のものを選ぶ
