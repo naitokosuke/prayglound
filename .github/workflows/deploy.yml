@@ -26,18 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: true
       # Debian のイメージと環境のファイルを public/ に置く (ビルドで 25 MiB 以下に分割される)
-      - run: pnpm fetch-assets
-      - run: pnpm exec cf build
-      - run: pnpm exec cf deploy --prebuilt --dry-run
+      - run: vp run fetch-assets
+      # cf build のあと、何も上げずに確かめる
+      - run: vp run deploy:check
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -59,19 +55,12 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         uses: actions/checkout@v4
       - if: steps.secrets.outputs.ready == 'true'
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.26.0
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/setup-node@v4
+        uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version-file: .node-version
-          cache: pnpm
+          cache: true
       - if: steps.secrets.outputs.ready == 'true'
-        run: pnpm install --frozen-lockfile
+        run: vp run fetch-assets
+      # cf build のあと cf deploy --prebuilt で配る
       - if: steps.secrets.outputs.ready == 'true'
-        run: pnpm fetch-assets
-      - if: steps.secrets.outputs.ready == 'true'
-        run: pnpm exec cf build
-      - if: steps.secrets.outputs.ready == 'true'
-        run: pnpm exec cf deploy --prebuilt
+        run: vp run deploy

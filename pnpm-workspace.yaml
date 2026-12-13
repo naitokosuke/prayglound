@@ -1,3 +1,6 @@
+# Node と pnpm の版は Vite+ (vp) が選ぶ。pnpm 自身には切り替えさせない
+runtimeOnFail: ignore
+pmOnFail: ignore
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0

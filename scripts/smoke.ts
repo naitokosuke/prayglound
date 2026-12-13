@@ -1,5 +1,5 @@
 // ブラウザと同じ runtime を Node の unkernel で動かし、環境の組み立てから TLC の検査までを確かめる
-// 先に pnpm fetch-assets を実行しておく。Node 24.20 以上: pnpm smoke
+// 先に vp run fetch-assets を実行しておく。vp run smoke で動かす
 // SMOKE_BASE_URL に配信先 (例: https://prayglound.example.workers.dev) を渡すと、
 // イメージと環境のファイルをそこから取る。配信の確認に使う
 import { readFile } from "node:fs/promises";

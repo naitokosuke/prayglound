@@ -1,7 +1,7 @@
 // 開発用の配信ファイルを public/ に置く
 // - public/distros/debian.erofs: unkernel の Debian イメージ (78 MB)
 // - public/mirror/<sha256>: 環境宣言のファイル (CORS を許さない取得元のため)
-// Node 24.20 以上で動かす: pnpm fetch-assets
+// vp run fetch-assets で動かす
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { fetchDistro } from "unkernel/node";
