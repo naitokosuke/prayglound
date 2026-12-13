@@ -1,0 +1,8 @@
+# GitHub Actions の uses: に固定した版 (setup-vp など) を週に 1 回確かめ、新しい版があれば PR を作る
+# Vite+ の CI の手引き (Automatic Version Updates) に従う
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
