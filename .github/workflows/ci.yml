@@ -10,29 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+      # Vite+ と .node-version の Node、devEngines の pnpm を用意して vp install まで行う
+      - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vp run check
-      - run: pnpm exec vp build
+          cache: true
+      - run: vp run check
+      - run: vp build
 
   # ブラウザと同じ runtime を Node の unkernel で動かし、環境の組み立てから TLC の検査までを通す
   smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12.26.0
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm fetch-assets
-      - run: pnpm smoke
+          cache: true
+      - run: vp run fetch-assets
+      - run: vp run smoke
