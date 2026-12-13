@@ -12,7 +12,8 @@ import {
 import type { BrowserSupport } from "../runtime/support.ts";
 import type { Persistence } from "../runtime/unkernel.ts";
 import { browserAssetSource } from "./assets.ts";
-import { catalog, readLessonFile } from "./catalog.ts";
+import { catalog } from "./catalog.ts";
+import { type Draft, useDraft } from "./useDraft.ts";
 
 export type Phase = "idle" | "booting" | "ready" | "busy" | "failed";
 
@@ -91,26 +92,34 @@ const installEnv = async (
   return code === 0;
 };
 
-/** 例のファイルを置いて実行し、要約と期待との違いを記録する */
+/** 写しのファイルを置いて実行し、要約と期待との違いを記録する */
 const runLesson = async (
   env: Environment,
   lesson: LessonSpec,
+  draft: Draft,
   { record, append }: Recorder,
 ): Promise<void> => {
   await Promise.all(
-    lesson.files.map(async (name) => {
-      await writeTextFile(env, `${lessonDir(lesson)}/${name}`, await readLessonFile(lesson, name));
-    }),
+    draft.files.map((file) =>
+      writeTextFile(env, `${lessonDir(lesson)}/${file.name}`, file.content),
+    ),
   );
   const t0 = now();
-  const { code, stdout } = await runScript(env, lessonScript(lesson), append);
+  const { code, stdout } = await runScript(
+    env,
+    lessonScript({ ...lesson, run: draft.run }),
+    append,
+  );
   const ms = now() - t0;
   const summary = summarize(lesson, stdout);
   const label = lesson.summary?.label ?? "要約";
+  const expectation = draft.edited
+    ? ["書き換えて実行"]
+    : checkExpect(lesson, { exitCode: code, stdout }).map((error) => `期待と違う: ${error}`);
   const notes = [
     ...(summary === undefined ? [] : [`${label} ${summary === "" ? "不明" : summary}`]),
     `終了コード ${String(code)}`,
-    ...checkExpect(lesson, { exitCode: code, stdout }).map((error) => `期待と違う: ${error}`),
+    ...expectation,
   ];
   record(lesson.title, ms, notes.join("、"));
 };
@@ -211,6 +220,7 @@ export const useLab = () => {
   const recorder = useRecorder();
   const { phase, terminal, boot, step } = useLinux(recorder);
   const selection = useSelection();
+  const { forRun, ...draft } = useDraft(selection.lesson);
   const ensureEnv = useInstaller(recorder);
 
   /** 選んだ環境を組み立てる。組み立てた道具は端末からも使える */
@@ -224,7 +234,7 @@ export const useLab = () => {
     step(async (current) => {
       const lesson = selection.lesson();
       if (lesson !== undefined && (await ensureEnv(current, lesson.env))) {
-        await runLesson(current, lesson, recorder);
+        await runLesson(current, lesson, await forRun(lesson), recorder);
       }
     });
 
@@ -234,5 +244,16 @@ export const useLab = () => {
     support.value = await checkBrowserSupport();
   };
 
-  return { phase, support, terminal, ...selection, ...recorder, inspect, boot, install, run };
+  return {
+    phase,
+    support,
+    terminal,
+    ...selection,
+    ...draft,
+    ...recorder,
+    inspect,
+    boot,
+    install,
+    run,
+  };
 };

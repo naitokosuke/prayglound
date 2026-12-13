@@ -1,16 +1,23 @@
 <script setup lang="ts" vapor>
 // vapor 属性がないと Vize が VaporComponent として型付けしない
 import { onMounted, shallowRef } from "vue";
+import FileEditor from "../ui/FileEditor.vue";
 import TerminalView from "../ui/TerminalView.vue";
 import { useLab } from "./useLab.ts";
 
 const lab = useLab();
-const { phase, support, terminal, measurements, log, envs, envId, lessons, lessonId } = lab;
+const { phase, support, terminal, measurements, log, envs, envId, lessons, lessonId, draft } = lab;
 const copied = shallowRef(false);
 
 onMounted(() => {
   void lab.inspect();
 });
+
+const onRunInput = (event: Event): void => {
+  if (event.target instanceof HTMLInputElement) {
+    lab.setRun(event.target.value);
+  }
+};
 
 const copyReport = async (): Promise<void> => {
   await navigator.clipboard.writeText(lab.report());
@@ -65,6 +72,19 @@ const copyReport = async (): Promise<void> => {
       <button type="button" :disabled="phase !== 'ready' || lessons.length === 0" @click="lab.run"
       >実行</button>
       <span v-if="lessons.length === 0" class="hint">この環境の例はまだない</span>
+    </section>
+
+    <section v-if="draft !== undefined" aria-label="例のファイル" class="draft">
+      <FileEditor class="pane" :files="draft.files" @edit="lab.edit" />
+      <div class="actions">
+        <label class="command">
+          実行するコマンド
+          <input type="text" :value="draft.run" spellcheck="false" @input="onRunInput">
+        </label>
+        <button type="button" :disabled="!draft.edited" @click="lab.reset">元に戻す</button>
+      </div>
+      <p class="hint"
+      >ファイルとコマンドは書き換えて実行できる。書き換えると期待の値とは突き合わせない</p>
     </section>
 
     <section aria-label="計測結果" class="results">
@@ -122,6 +142,22 @@ const copyReport = async (): Promise<void> => {
     padding: 0 14px;
   }
 }
+.draft {
+  margin-top: 12px;
+}
+.command {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+
+  & input {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
 .hint {
   color: var(--color-muted);
   font-size: 0.875rem;
@@ -137,7 +173,7 @@ const copyReport = async (): Promise<void> => {
 }
 .pane {
   min-height: 360px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border);
 }
 .log {
   margin: 0;

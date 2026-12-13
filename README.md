@@ -14,7 +14,7 @@
   - Perl 5.40 (Debian にあるもの。取得なし)
   - jq (公式の静的バイナリ)
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
-- 環境ごとの例を選んで実行し、出力の要約と各段階の時間を表にする
+- 環境ごとの例を選んで実行し、出力の要約と各段階の時間を表にする。例のファイルと実行するコマンドは画面で書き換えてから実行できる
   - シェルで単語を数える、Python で注文を集計する、TypeScript で素数を数える、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
 
 ## 道具と例を足す
@@ -110,7 +110,7 @@ Cloudflare の API は GitHub Actions の OIDC に公式には対応していな
    - Include: Emails に手順 3 で確かめたアドレス
    - Require: Login Methods に GitHub
 6. smoke 用の service token を「Zero Trust > Access > Service credentials > Service Tokens」で作る (期限を付ける)。アプリケーションに Action が Service Auth、Include が Service Token (この token) のポリシーを足す。Client ID と secret は作ったときにしか表示されないので、パスワードマネージャに置く
-7. 確かめる。プライベートウィンドウで開くと GitHub のサインインに回り、別の GitHub アカウントでは入れない。`curl -sI https://prayglound.<サブドメイン>.workers.dev/` は cloudflareaccess.com への 302 を返す。`CF_ACCESS_CLIENT_ID=... CF_ACCESS_CLIENT_SECRET=... SMOKE_BASE_URL=https://prayglound.<サブドメイン>.workers.dev vp run smoke` は DieHard の検査まで通る
+7. 確かめる。プライベートウィンドウで開くと GitHub のサインインに回り、別の GitHub アカウントでは入れない。`curl -sI https://prayglound.<サブドメイン>.workers.dev/` は cloudflareaccess.com への 302 を返す。`CF_ACCESS_CLIENT_ID=... CF_ACCESS_CLIENT_SECRET=... SMOKE_BASE_URL=https://prayglound.<サブドメイン>.workers.dev vp run smoke` はすべての例まで通る
 
 ## 構成
 

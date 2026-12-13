@@ -63,13 +63,14 @@ envs/<id>/env.ts (宣言: ファイルの url と sha256、組み立てのシェ
 
 ```text
 lessons/<id>/lesson.ts (宣言: 使う環境、置くファイル、実行するコマンド、要約の正規表現、期待する値)
+  │ 画面は選んだ例の写しを持ち、ファイルと run を書き換えられる (useDraft)
   │ 環境がまだなら先に組み立てる
   ▼
-ファイルをゲストの ~/lessons/<id>/ に置き、そこで run を実行する (lessonScript)
+写しのファイルをゲストの ~/lessons/<id>/ に置き、そこで run を実行する (lessonScript)
   │
   ▼
 標準出力から要約を拾い (summarize)、期待と突き合わせる (checkExpect)
-  画面は計測表に、smoke は終了コードに出す
+  画面は計測表に、smoke は終了コードに出す。書き換えたときは突き合わせない
 ```
 
 ## 配信
@@ -92,4 +93,5 @@ unkernel はイメージを Range 要求で少しずつ読み、すべての応�
 1. カーネルを Worker で動かし、データディスクを OPFS にする (速い)。cross-origin isolated なら複数 CPU
 2. CodeMirror と言語サーバ。言語サーバはゲストの中で動かし、`spawnPipes` でつなぐ
 3. 上海の例 (期待する結果の突き合わせは smoke と CI で行っている)
-4. 形式手法の 2 つ目の道具 (Quint か Alloy) と、言語処理系 (Python など) の環境
+4. ゲストからパッケージの取得元に届く道 (Wisp プロキシか、取得元ごとの中継)。届けば Linux の中で `pip install` や `npm install` が使える
+5. conda-forge にある他の言語 (Ruby、Go、R、Lua など) と、形式手法の 2 つ目の道具 (Quint か Alloy)
