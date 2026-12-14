@@ -1,7 +1,7 @@
 // CodeEditor を CodeMirror 6 で実装する。@codemirror/* を import してよいのはこのディレクトリだけ
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
-import { LSPClient, languageServerExtensions, type Transport } from "@codemirror/lsp-client";
+import type { LSPClient, Transport } from "@codemirror/lsp-client";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type {
@@ -47,6 +47,8 @@ class CodeMirrorEditor implements CodeEditor {
   #binding: LanguageServerBinding | undefined;
   #client: LSPClient | undefined;
   #generation = 0;
+  /** connect と disconnect のたびに増える。読み込み中に外されたつなぎ方を捨てる */
+  #connection = 0;
 
   constructor(host: HTMLElement, commands: EditorCommands) {
     const runKey = keymap.of([
@@ -108,8 +110,14 @@ class CodeMirrorEditor implements CodeEditor {
     };
   }
 
-  connect(binding: LanguageServerBinding): void {
-    this.#client?.disconnect();
+  async connect(binding: LanguageServerBinding): Promise<void> {
+    this.disconnect();
+    const connection = this.#connection;
+    // 言語サーバがない環境では要らないので、つなぐときに読み込む
+    const { LSPClient, languageServerExtensions } = await import("@codemirror/lsp-client");
+    if (connection !== this.#connection) {
+      return;
+    }
     this.#binding = binding;
     this.#client = new LSPClient({
       rootUri: binding.rootUri,
@@ -119,6 +127,7 @@ class CodeMirrorEditor implements CodeEditor {
   }
 
   disconnect(): void {
+    this.#connection += 1;
     this.#client?.disconnect();
     this.#client = undefined;
     this.#binding = undefined;
@@ -130,7 +139,9 @@ class CodeMirrorEditor implements CodeEditor {
   }
 
   destroy(): void {
+    this.#connection += 1;
     this.#client?.disconnect();
+    this.#client = undefined;
     this.#listeners.clear();
     this.#view.destroy();
   }

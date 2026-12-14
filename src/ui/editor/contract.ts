@@ -133,7 +133,7 @@ const connectsServer = (open: Open): void => {
     const { editor } = await open();
     editor.load([{ path: "main.py", text: "print(1)" }]);
     const fake = fakeTransport();
-    editor.connect({
+    await editor.connect({
       transport: fake.transport,
       rootUri: "file:///home/user/lessons/a/",
       languageId: (path) => (path.endsWith(".py") ? "python" : undefined),

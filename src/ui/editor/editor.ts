@@ -53,8 +53,8 @@ export interface CodeEditor {
   show(path: string): void;
   /** 書き換えを受け取る */
   onChange(listener: (path: string, text: string) => void): Unsubscribe;
-  /** 言語サーバをつなぐ。つなぎ直すと前のサーバは外れる */
-  connect(server: LanguageServerBinding): void;
+  /** 言語サーバをつなぐ。つなぎ直すと前のサーバは外れる。言語サーバ用の部品はここで初めて読み込んでよい */
+  connect(server: LanguageServerBinding): Promise<void>;
   /** 言語サーバを外す。つないでいなければ何もしない */
   disconnect(): void;
   focus(): void;
