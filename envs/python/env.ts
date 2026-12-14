@@ -1,4 +1,4 @@
-import type { EnvSpec } from "../../src/core/env-spec.ts";
+import type { EnvAsset, EnvSpec } from "../../src/core/env-spec.ts";
 import { condaForge, unpackConda } from "../conda-forge.ts";
 
 /**
@@ -7,8 +7,20 @@ import { condaForge, unpackConda } from "../conda-forge.ts";
  * ビルドすると python と python3 が使える (~/.local/bin)
  * conda-forge の CPython 3.13 (aarch64) と、標準ライブラリの拡張モジュールが使う共有ライブラリを置く
  * 依存は python の depends から、tk (GUI) と ld_impl (リンカ) と tzdata を除いたもの
+ *
+ * エディタの型エラーと hover は Astral の ty (ty server) が出す。ターミナルでは ty check が使える
+ * ty は PyPI の公式 wheel (aarch64) から取る。PyPI は CORS を許すのでブラウザが直接取れる
+ * ~/.config/ty/ty.toml (ty のユーザー設定) で、この環境の Python を使うように指す
+ * 指さないと ty は Python を見つけず、最新の版 (3.15) として確かめる
  */
-const assets = [
+const ty: EnvAsset = {
+  name: "ty-1.4.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+  url: "https://files.pythonhosted.org/packages/f6/5f/8458aad676b801e31a037c8ec4666f21d465482147b375a1101b26cd9c73/ty-1.4.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+  sha256: "bc24f3b492c864c1e65550e975145ce9d0a7c1cb6a171a79cefdbb9539b1fd48",
+  size: 16_038_828,
+};
+
+const conda = [
   condaForge(
     "linux-aarch64",
     "python-3.13.18-hd0fdf85_101_cp313.conda",
@@ -92,12 +104,20 @@ const assets = [
 export const python: EnvSpec = {
   id: "python",
   title: "Python 3.13",
-  assets,
+  assets: [...conda, ty],
   setup: [
-    ...unpackConda(assets),
+    ...unpackConda(conda),
     'mkdir -p "$HOME/.local/bin"',
     'ln -sf "$PREFIX/bin/python3.13" "$HOME/.local/bin/python3"',
     'ln -sf "$PREFIX/bin/python3.13" "$HOME/.local/bin/python"',
+    `unzip -p "$ASSETS/${ty.name}" ty-1.4.0.data/scripts/ty > bin/ty && chmod +x bin/ty`,
+    'ln -sf "$PREFIX/bin/ty" "$HOME/.local/bin/ty"',
+    `mkdir -p "$HOME/.config/ty" && printf '[environment]\\npython = "%s"\\n' "$PREFIX" > "$HOME/.config/ty/ty.toml"`,
   ],
-  ready: '"$PREFIX/bin/python3.13" -c "import decimal, hashlib, json, sqlite3, ssl"',
+  ready:
+    '"$PREFIX/bin/python3.13" -c "import decimal, hashlib, json, sqlite3, ssl" && "$PREFIX/bin/ty" --version && test -f "$HOME/.config/ty/ty.toml"',
+  languageServer: {
+    command: 'exec "$PREFIX/bin/ty" server',
+    languages: { ".py": "python", ".pyi": "python" },
+  },
 };
