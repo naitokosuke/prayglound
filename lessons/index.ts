@@ -6,6 +6,7 @@ import { jqBasics } from "./jq-basics/lesson.ts";
 import { perlScores } from "./perl-scores/lesson.ts";
 import { pythonOrders } from "./python-orders/lesson.ts";
 import { pythonTypeError } from "./python-type-error/lesson.ts";
+import { shellQuote } from "./shell-quote/lesson.ts";
 import { shellWords } from "./shell-words/lesson.ts";
 
 /**
@@ -16,6 +17,7 @@ import { shellWords } from "./shell-words/lesson.ts";
  */
 export const lessons: readonly LessonSpec[] = [
   shellWords,
+  shellQuote,
   pythonOrders,
   pythonTypeError,
   bunPrimes,
