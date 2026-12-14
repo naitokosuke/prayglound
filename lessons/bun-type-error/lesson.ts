@@ -8,5 +8,5 @@ export const bunTypeError: LessonSpec = {
   files: ["greet.ts"],
   run: "bun --check greet.ts",
   summary: { label: "型エラー", pattern: /error (TS\d+)/u, stream: "stderr" },
-  expect: { exitCode: 1, summary: "TS2322" },
+  expect: { exitCode: 1, summary: "TS2322", diagnostics: ["2322"] },
 };

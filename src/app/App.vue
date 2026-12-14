@@ -23,6 +23,7 @@ const {
   lessons,
   lessonId,
   draft,
+  server,
 } = lab;
 
 const panels = [
@@ -156,6 +157,7 @@ onBeforeUnmount(() => {
           class="files"
           :files="draft.files"
           :revision="draft.revision"
+          :server="server ?? null"
           :create-editor
           @edit="lab.edit"
           @run="run"

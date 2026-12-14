@@ -7,6 +7,7 @@ import { catalog } from "./catalog.ts";
 import { type Recorder, useRecorder } from "./recorder.ts";
 import { installEnv, runLesson, startLinux } from "./steps.ts";
 import { type Draft, useDraft } from "./useDraft.ts";
+import { useLanguageServer } from "./useLanguageServer.ts";
 
 /**
  * - checking: ブラウザを調べている
@@ -134,29 +135,38 @@ const useInstaller = (recorder: Recorder) => {
 
 type Linux = ReturnType<typeof useLinux>;
 type EnsureEnv = ReturnType<typeof useInstaller>;
+type Prepare = (lesson: LessonSpec) => Promise<Draft>;
 
-/** 例の実行と停止。環境がまだなら先にビルドする */
+/** 選んでいる例の実行と停止。環境がまだなら先にビルドする */
 const useRunner = (
   linux: Linux,
   ensureEnv: EnsureEnv,
   recorder: Recorder,
-  prepare: (lesson: LessonSpec) => Promise<Draft>,
+  { lesson, prepare }: { lesson: () => LessonSpec | undefined; prepare: Prepare },
 ) => {
   const running = shallowRef<PipeProcess>();
 
-  const run = (lesson: LessonSpec): Promise<void> =>
-    linux.enqueue(`${lesson.title} を実行しています`, async (env) => {
-      if (!(await ensureEnv(env, lesson.env))) {
+  const perform = (current: LessonSpec): Promise<void> =>
+    linux.enqueue(`${current.title} を実行しています`, async (env) => {
+      if (!(await ensureEnv(env, current.env))) {
         return;
       }
       try {
-        await runLesson(env, lesson, await prepare(lesson), recorder, (proc) => {
+        await runLesson(env, current, await prepare(current), recorder, (proc) => {
           running.value = proc;
         });
       } finally {
         running.value = undefined;
       }
     });
+
+  /** 選んでいる例を実行する */
+  const run = async (): Promise<void> => {
+    const current = lesson();
+    if (current !== undefined) {
+      await perform(current);
+    }
+  };
 
   /** 実行中の例を止める */
   const stop = (): void => {
@@ -177,20 +187,14 @@ export const useLab = () => {
   const selection = useSelection();
   const { forRun, ...draft } = useDraft(selection.lesson);
   const ensureEnv = useInstaller(recorder);
-  const runner = useRunner(linux, ensureEnv, recorder, forRun);
+  const target = { lesson: selection.lesson, prepare: forRun };
+  const runner = useRunner(linux, ensureEnv, recorder, target);
+  const language = useLanguageServer(linux.enqueue, ensureEnv, forRun, recorder.appendBuild);
 
   const install = (id: string): Promise<void> =>
     linux.enqueue(`${envTitle(id)} をビルドしています`, async (env) => {
       await ensureEnv(env, id);
     });
-
-  /** 選んでいる例を実行する */
-  const run = async (): Promise<void> => {
-    const lesson = selection.lesson();
-    if (lesson !== undefined) {
-      await runner.run(lesson);
-    }
-  };
 
   /** ブラウザを調べ、起動できれば起動して、選んでいる環境をビルドする */
   const start = async (): Promise<void> => {
@@ -203,6 +207,7 @@ export const useLab = () => {
     }
     void install(selection.envId.value);
     watch(selection.envId, (id) => void install(id));
+    language.follow(selection.lesson);
     await linux.boot();
   };
 
@@ -212,11 +217,12 @@ export const useLab = () => {
     terminal: linux.terminal,
     running: runner.running,
     stop: runner.stop,
+    server: language.server,
     support,
     ...selection,
     ...draft,
     ...recorder,
     start,
-    run,
+    run: runner.run,
   };
 };

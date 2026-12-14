@@ -1,5 +1,12 @@
 import { expect, test } from "vite-plus/test";
-import { type EnvSpec, findAsset, installScript, validateEnvSpec } from "./env-spec.ts";
+import {
+  type EnvSpec,
+  findAsset,
+  installScript,
+  languageIdOf,
+  languageServerScript,
+  validateEnvSpec,
+} from "./env-spec.ts";
 
 const spec: EnvSpec = {
   id: "demo",
@@ -34,4 +41,24 @@ test("Linux に最初からある道具だけの環境は setup が要らない"
   expect(validateEnvSpec(builtIn)).toEqual([]);
   expect(validateEnvSpec({ ...spec, setup: [] })).toEqual(["assets を使う setup が空"]);
   expect(validateEnvSpec({ ...builtIn, ready: " " })).toEqual(["ready が空"]);
+});
+
+test("言語サーバは拡張子から languageId を引き、例のディレクトリで起動する", () => {
+  const server = { command: 'exec "$PREFIX/bin/ls" --stdio', languages: { ".ts": "typescript" } };
+  expect(validateEnvSpec({ ...spec, languageServer: server })).toEqual([]);
+  expect(languageIdOf(server, "src/a.ts")).toBe("typescript");
+  expect(languageIdOf(server, "a.py")).toBeUndefined();
+  expect(languageIdOf(server, "Makefile")).toBeUndefined();
+  const script = languageServerScript(spec, server, "/home/user/lessons/a b");
+  expect(script).toContain(`export PREFIX="$HOME/.local/share/prayglound/envs/demo"`);
+  expect(script).toContain("cd '/home/user/lessons/a b'");
+  expect(script.endsWith(server.command)).toBe(true);
+});
+
+test("言語サーバの宣言の間違いを見つける", () => {
+  const server = { command: " ", languages: { ts: "typescript" } };
+  expect(validateEnvSpec({ ...spec, languageServer: server })).toEqual([
+    "languageServer.command が空",
+    'languageServer.languages: "ts" はドットから始まる拡張子にする',
+  ]);
 });

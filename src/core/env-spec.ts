@@ -26,6 +26,20 @@ export interface EnvSpec {
   readonly setup: readonly string[];
   /** ビルド済みかを確かめるコマンド。0 で終われば setup を飛ばす */
   readonly ready: string;
+  /** エディタにつなぐ言語サーバ。ない環境では省く */
+  readonly languageServer?: LanguageServerSpec;
+}
+
+/**
+ * 標準入出力で LSP を話す言語サーバ
+ *
+ * エディタは書いているファイルをサーバに渡し、型エラーや hover を受け取る
+ */
+export interface LanguageServerSpec {
+  /** 起動するシェルの一文。例のディレクトリで実行し、$PREFIX に環境の場所が入る */
+  readonly command: string;
+  /** サーバに渡すファイルの拡張子 (ドットから) と、LSP の languageId */
+  readonly languages: Readonly<Record<string, string>>;
 }
 
 /** ゲストからファイルを取りにいくときのホスト名。ホスト側が fetch() で答える */
@@ -34,6 +48,23 @@ export const ASSET_HOST = "assets.prayglound.internal";
 const SHA256 = /^[0-9a-f]{64}$/u;
 const ID = /^[a-z0-9][a-z0-9-]*$/u;
 const NAME = /^[A-Za-z0-9._-]+$/u;
+
+const EXTENSION = /^\.[A-Za-z0-9]+$/u;
+
+const validateLanguageServer = (server: LanguageServerSpec): string[] => {
+  const errors: string[] = [];
+  if (server.command.trim() === "") {
+    errors.push("languageServer.command が空");
+  }
+  const extensions = Object.keys(server.languages);
+  if (extensions.length === 0) {
+    errors.push("languageServer.languages が空");
+  }
+  for (const extension of extensions.filter((candidate) => !EXTENSION.test(candidate))) {
+    errors.push(`languageServer.languages: "${extension}" はドットから始まる拡張子にする`);
+  }
+  return errors;
+};
 
 /** 宣言の形を確かめる。間違いはまとめて返す */
 export const validateEnvSpec = (spec: EnvSpec): string[] => {
@@ -62,6 +93,9 @@ export const validateEnvSpec = (spec: EnvSpec): string[] => {
   }
   if (spec.ready.trim() === "") {
     errors.push("ready が空");
+  }
+  if (spec.languageServer !== undefined) {
+    errors.push(...validateLanguageServer(spec.languageServer));
   }
   return errors;
 };
@@ -101,6 +135,22 @@ export const installScript = (spec: EnvSpec): string => {
     `echo "prayglound: ${spec.id} をビルドした"`,
   );
   return `${lines.join("\n")}\n`;
+};
+
+/** 言語サーバを例のディレクトリで起動するシェルスクリプトを作る。環境はビルド済みにしておく */
+export const languageServerScript = (
+  spec: EnvSpec,
+  server: LanguageServerSpec,
+  cwd: string,
+): string =>
+  ["set -eu", `export PREFIX="${envPrefix(spec)}"`, `cd ${shellQuote(cwd)}`, server.command].join(
+    "\n",
+  );
+
+/** ファイル名から言語サーバに渡す languageId を引く。渡さないファイルなら undefined */
+export const languageIdOf = (server: LanguageServerSpec, path: string): string | undefined => {
+  const dot = path.lastIndexOf(".");
+  return dot === -1 ? undefined : server.languages[path.slice(dot)];
 };
 
 /** sha256 から宣言のファイルを探す。ホスト側がゲストの要求に答えるときに使う */

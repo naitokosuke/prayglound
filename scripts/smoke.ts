@@ -8,22 +8,15 @@
 import { readFile } from "node:fs/promises";
 import { fetchDistro } from "unkernel/node";
 import { type Catalog, lessonsFor, validateCatalog } from "../src/core/catalog.ts";
-import { type Environment, sh, writeTextFile } from "../src/core/environment.ts";
+import type { Environment } from "../src/core/environment.ts";
 import { type EnvSpec, installScript } from "../src/core/env-spec.ts";
-import {
-  checkExpect,
-  type LessonSpec,
-  lessonDir,
-  lessonScript,
-  summarize,
-} from "../src/core/lesson-spec.ts";
 import { bootUnkernel } from "../src/runtime/unkernel.ts";
 import { envs } from "../envs/index.ts";
 import { lessons } from "../lessons/index.ts";
 import { serviceTokenFromEnv, startAccessProxy } from "./access-proxy.ts";
+import { checkLesson } from "./lesson-check.ts";
 
 const mirror = new URL("../public/mirror/", import.meta.url);
-const lessonsRoot = new URL("../lessons/", import.meta.url);
 const seconds = (t0: number): string => ((performance.now() - t0) / 1000).toFixed(2);
 
 const catalog: Catalog = { envs, lessons };
@@ -100,26 +93,6 @@ const install = async (guest: Environment, spec: EnvSpec): Promise<boolean> => {
   return code === 0;
 };
 
-const run = async (guest: Environment, lesson: LessonSpec): Promise<string[]> => {
-  await Promise.all(
-    lesson.files.map(async (name) => {
-      const text = await readFile(new URL(`${lesson.id}/${name}`, lessonsRoot), "utf8");
-      await writeTextFile(guest, `${lessonDir(lesson)}/${name}`, text);
-    }),
-  );
-  t0 = performance.now();
-  const result = await sh(guest, lessonScript(lesson));
-  const summary = summarize(lesson, result);
-  const errors = checkExpect(lesson, result);
-  const detail = summary === undefined ? "" : `、${lesson.summary?.label ?? "要約"} ${summary}`;
-  console.log(`${lesson.title}: ${seconds(t0)} 秒${detail}、終了コード ${String(result.exitCode)}`);
-  if (errors.length > 0) {
-    process.stdout.write(result.stdout);
-    process.stderr.write(result.stderr);
-  }
-  return errors.map((error) => `${lesson.id}: ${error}`);
-};
-
 const failures: string[] = [];
 for (const spec of pickedEnvs) {
   // ビルドは順に行う (ゲストは 1 CPU で、出力も混ざらない)
@@ -130,7 +103,7 @@ for (const spec of pickedEnvs) {
   }
   for (const lesson of lessonsFor(catalog, spec.id).filter((l) => pickedLessons.includes(l))) {
     // oxlint-disable-next-line no-await-in-loop
-    failures.push(...(await run(env, lesson)));
+    failures.push(...(await checkLesson(env, spec, lesson)));
   }
 }
 await env.dispose();

@@ -1,6 +1,6 @@
 // CodeEditor の約束を確かめるテスト。実装ごとに createEditor を渡して同じテストを流す
 // 実装を差し替えたら、新しい実装でもこれが通ることを確かめる
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import type { CodeEditor, CreateEditor, MessageTransport } from "./editor.ts";
 
 interface Opened {
@@ -146,6 +146,85 @@ const connectsServer = (open: Open): void => {
   });
 };
 
+interface RpcRequest {
+  readonly id?: number | string;
+  readonly method?: string;
+  readonly params?: { readonly textDocument?: { readonly uri?: string } };
+}
+
+// テストの中のまねなので、JSON-RPC のメッセージかだけを見る
+const isRequest = (value: unknown): value is RpcRequest =>
+  typeof value === "object" && value !== null && "jsonrpc" in value;
+
+/**
+ * 診断を問い合わせで返す言語サーバのまね
+ *
+ * initialize には diagnosticProvider を答え、textDocument/diagnostic には 1 行目の先頭 5 文字の型エラーを返す
+ */
+export const fakeDiagnosticServer = () => {
+  const asked: string[] = [];
+  const listeners = new Set<(message: string) => void>();
+  const answer = (id: number | string, result: unknown): void => {
+    queueMicrotask(() => {
+      for (const listener of listeners) {
+        listener(JSON.stringify({ jsonrpc: "2.0", id, result }));
+      }
+    });
+  };
+  const results = new Map<string, (request: RpcRequest) => unknown>([
+    [
+      "initialize",
+      () => ({
+        capabilities: { textDocumentSync: 2, diagnosticProvider: { interFileDependencies: false } },
+      }),
+    ],
+    [
+      "textDocument/diagnostic",
+      (request) => {
+        asked.push(request.params?.textDocument?.uri ?? "");
+        const range = { start: { line: 0, character: 0 }, end: { line: 0, character: 5 } };
+        const item = { range, severity: 1, code: 2322, message: "型が合わない" };
+        return { kind: "full", items: [item] };
+      },
+    ],
+  ]);
+  const transport: MessageTransport = {
+    send: (message) => {
+      const request: unknown = JSON.parse(message);
+      if (!isRequest(request)) {
+        return;
+      }
+      const result = results.get(request.method ?? "");
+      if (request.id !== undefined && result !== undefined) {
+        answer(request.id, result(request));
+      }
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return { transport, asked };
+};
+
+const pullsDiagnostics = (open: Open): void => {
+  test("問い合わせで診断を返すサーバには、見せているファイルの診断を問い合わせる", async () => {
+    const { editor } = await open();
+    editor.load([{ path: "main.ts", text: "const a: number = '1';" }]);
+    const server = fakeDiagnosticServer();
+    await editor.connect({
+      transport: server.transport,
+      rootUri: "file:///home/user/lessons/a/",
+      languageId: () => "typescript",
+    });
+    await vi.waitFor(() => {
+      expect(server.asked).toContain("file:///home/user/lessons/a/main.ts");
+    });
+  });
+};
+
 const destroyRemoves = (open: Open): void => {
   test("destroy すると host から取り除く", async () => {
     const { host, editor } = await open();
@@ -189,6 +268,7 @@ export const editorContract = (createEditor: CreateEditor): void => {
     modEnterRuns,
     unsubscribeStops,
     connectsServer,
+    pullsDiagnostics,
     destroyRemoves,
   ]) {
     check(open);

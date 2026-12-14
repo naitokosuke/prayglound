@@ -32,6 +32,9 @@ const toTransport = (transport: MessageTransport): Transport => {
   };
 };
 
+/** 言語サーバの答えを待つ時間 (ミリ秒) */
+const REQUEST_TIMEOUT = 30_000;
+
 const joinUri = (root: string, path: string): string =>
   `${root.endsWith("/") ? root : `${root}/`}${path}`;
 
@@ -114,14 +117,19 @@ class CodeMirrorEditor implements CodeEditor {
     this.disconnect();
     const connection = this.#connection;
     // 言語サーバがない環境では要らないので、つなぐときに読み込む
-    const { LSPClient, languageServerExtensions } = await import("@codemirror/lsp-client");
+    const [{ LSPClient, languageServerExtensions }, { pullDiagnostics }] = await Promise.all([
+      import("@codemirror/lsp-client"),
+      import("./pull-diagnostics.ts"),
+    ]);
     if (connection !== this.#connection) {
       return;
     }
     this.#binding = binding;
     this.#client = new LSPClient({
       rootUri: binding.rootUri,
-      extensions: languageServerExtensions(),
+      // ブラウザの中の Linux で動くサーバは、最初の型チェックに数秒かかる
+      timeout: REQUEST_TIMEOUT,
+      extensions: [...languageServerExtensions(), pullDiagnostics()],
     }).connect(toTransport(binding.transport));
     this.#reconfigureServers();
   }
