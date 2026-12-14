@@ -6,6 +6,7 @@
 
 - 起動 (`bootUnkernel`)、ゲストからのファイル要求への応答、データディスクのタブ間の取り合い
 - unkernel の ReadableStream を core の購読型に変える `fanout`
+- パイプにつないだ言語サーバと JSON-RPC をやりとりする `languageServerPort` (`language-server.ts`)。vscode-jsonrpc の実行環境ごとの入口は呼び出し側が渡す
 
 ## 制約
 

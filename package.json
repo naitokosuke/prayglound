@@ -28,6 +28,7 @@
     "@xterm/xterm": "^6.0.0",
     "temporal-polyfill-lite": "^1.0.3",
     "unkernel": "0.3.0-261211-8c60aa6",
+    "vscode-jsonrpc": "^10.0.2",
     "vue": "^3.6.0-rc.17"
   },
   "devDependencies": {

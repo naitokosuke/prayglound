@@ -2,7 +2,7 @@
 // ファイルをタブで切り替えて書き換えるエディタ。どのライブラリで描くかは知らず、createEditor を受け取って使う
 // 中身は revision が変わったときだけ入れ替える。打っている途中の書き換えは edit で親に返すだけにする
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
-import type { CodeEditor, CreateEditor } from "./editor/editor.ts";
+import type { CodeEditor, CreateEditor, LanguageServerBinding } from "./editor/editor.ts";
 import TabList from "./TabList.vue";
 
 export interface EditableFile {
@@ -10,9 +10,11 @@ export interface EditableFile {
   readonly content: string;
 }
 
-const { files, revision, createEditor } = defineProps<{
+const { files, revision, server, createEditor } = defineProps<{
   files: readonly EditableFile[];
   revision: number;
+  /** つなぐ言語サーバ。ない環境では null */
+  server: LanguageServerBinding | null;
   createEditor: CreateEditor;
 }>();
 const emit = defineEmits<{ edit: [name: string, content: string]; run: [] }>();
@@ -36,6 +38,14 @@ const load = (): void => {
   editor.show(current.value);
 };
 
+const connect = (): void => {
+  if (server === null) {
+    editor?.disconnect();
+  } else {
+    void editor?.connect(server);
+  }
+};
+
 onMounted(async () => {
   const element = host.value;
   if (element === null) {
@@ -55,7 +65,15 @@ onMounted(async () => {
     emit("edit", path, text);
   });
   load();
+  connect();
 });
+
+watch(
+  () => server,
+  () => {
+    connect();
+  },
+);
 
 watch(
   () => revision,

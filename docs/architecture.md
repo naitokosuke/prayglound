@@ -42,6 +42,8 @@ src/app/editor.ts                どの実装を使うかを決める 1 行
 
 - 別のライブラリに替えるときは `src/ui/editor/<lib>/` に `CodeEditor` を実装し、`editorContract` のテストを通してから `src/app/editor.ts` を替える
 - 言語サーバとは JSON-RPC の文字列を運ぶ `MessageTransport` でつなぐ。Content-Length の枠付けやプロセスはエディタの外が受け持つ
+- 言語サーバは環境の宣言 (`EnvSpec.languageServer`) にあり、`src/app/useLanguageServer.ts` が選んだ例のディレクトリでゲストの中に起動する。標準入出力の読み書きは `src/runtime/language-server.ts` が LSP 公式の vscode-jsonrpc で行う
+- 診断は、サーバから届くもの (publishDiagnostics) と、問い合わせて受け取るもの (textDocument/diagnostic) の両方を出す。TypeScript 7 の言語サーバは問い合わせにだけ答える
 
 ## 一覧
 
@@ -107,7 +109,6 @@ unkernel はイメージを Range 要求で少しずつ読み、すべての応�
 ## 次に入れるもの
 
 1. カーネルを Worker で動かし、データディスクを OPFS にする (速い)。cross-origin isolated なら複数 CPU
-2. CodeMirror と言語サーバ。言語サーバはゲストの中で動かし、`spawnPipes` でつなぐ
-3. 上海の例 (期待する結果の突き合わせは smoke と CI で行っている)
-4. ゲストからパッケージの取得元に届く道 (Wisp プロキシか、取得元ごとの中継)。届けば Linux の中で `pip install` や `npm install` が使える
-5. conda-forge にある他の言語 (Ruby、Go、R、Lua など) と、形式手法の 2 つ目の道具 (Quint か Alloy)
+2. 上海の例 (期待する結果の突き合わせは smoke と CI で行っている)
+3. ゲストからパッケージの取得元に届く道 (Wisp プロキシか、取得元ごとの中継)。届けば Linux の中で `pip install` や `npm install` が使える
+4. conda-forge にある他の言語 (Ruby、Go、R、Lua など) と、形式手法の 2 つ目の道具 (Quint か Alloy)

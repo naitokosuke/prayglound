@@ -27,6 +27,11 @@ export interface LessonExpect {
   readonly exitCode?: number;
   /** summary が拾う値 */
   readonly summary?: string;
+  /**
+   * 言語サーバがファイルに出す診断のコード (例: TypeScript の型エラー 2322)
+   * 言語サーバのある環境で smoke が突き合わせる。省略すると診断が 1 つもないことを期待する
+   */
+  readonly diagnostics?: readonly string[];
 }
 
 export interface LessonSpec {
