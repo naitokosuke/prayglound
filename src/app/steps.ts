@@ -28,22 +28,25 @@ const runScript = async (
   script: string,
   write: (stream: Stream, text: string) => void,
   started?: (proc: PipeProcess) => void,
-): Promise<{ code: number | null; stdout: string }> => {
+): Promise<{ code: number | null; stdout: string; stderr: string }> => {
   const proc = await env.spawnPipes(["/bin/sh", "-c", script]);
   started?.(proc);
   const out = new TextDecoder();
   const err = new TextDecoder();
   let stdout = "";
+  let stderr = "";
   proc.onStdout((bytes) => {
     const text = out.decode(bytes, { stream: true });
     stdout += text;
     write("stdout", text);
   });
   proc.onStderr((bytes) => {
-    write("stderr", err.decode(bytes, { stream: true }));
+    const text = err.decode(bytes, { stream: true });
+    stderr += text;
+    write("stderr", text);
   });
   await proc.closeStdin();
-  return { code: await proc.ended, stdout };
+  return { code: await proc.ended, stdout, stderr };
 };
 
 /** 環境をビルドする。ビルド済みなら確かめるだけ。ビルドできたら true */
@@ -77,7 +80,7 @@ export const runLesson = async (
   );
   const run = recorder.startRun(lesson.title, draft.run);
   const t0 = now();
-  const { code, stdout } = await runScript(
+  const { code, stdout, stderr } = await runScript(
     env,
     lessonScript({ ...lesson, run: draft.run }),
     (stream, text) => {
@@ -86,11 +89,13 @@ export const runLesson = async (
     started,
   );
   const ms = now() - t0;
-  const summary = summarize(lesson, stdout);
+  const summary = summarize(lesson, { stdout, stderr });
   const label = lesson.summary?.label ?? "要約";
   const expectation = draft.edited
     ? []
-    : checkExpect(lesson, { exitCode: code, stdout }).map((error) => `期待と違う: ${error}`);
+    : checkExpect(lesson, { exitCode: code, stdout, stderr }).map(
+        (error) => `期待と違う: ${error}`,
+      );
   const notes = [
     ...(summary === undefined ? [] : [`${label} ${summary === "" ? "不明" : summary}`]),
     ...expectation,

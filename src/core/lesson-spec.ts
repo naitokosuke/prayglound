@@ -8,8 +8,17 @@
 export interface LessonSummary {
   /** 画面に出す名前 (例: 状態数) */
   readonly label: string;
-  /** 標準出力に当てる正規表現。最初の括弧の中身を要約にする */
+  /** 出力に当てる正規表現。最初の括弧の中身を要約にする */
   readonly pattern: RegExp;
+  /** どちらの出力に当てるか。省略すると stdout。エラーを数える例は stderr にする */
+  readonly stream?: "stdout" | "stderr";
+}
+
+/** 実行の結果。要約と期待の突き合わせに使う */
+export interface LessonOutput {
+  readonly exitCode: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
 }
 
 /** 期待する結果。smoke と CI が突き合わせる */
@@ -43,18 +52,18 @@ export const lessonScript = (lesson: LessonSpec): string =>
   `cd ${lessonDir(lesson)} && ${lesson.run}`;
 
 /** 出力から要約を拾う。宣言がなければ undefined、拾えなければ空文字 */
-export const summarize = (lesson: LessonSpec, stdout: string): string | undefined => {
+export const summarize = (
+  lesson: LessonSpec,
+  output: Pick<LessonOutput, "stdout" | "stderr">,
+): string | undefined => {
   if (lesson.summary === undefined) {
     return undefined;
   }
-  return lesson.summary.pattern.exec(stdout)?.[1] ?? "";
+  return lesson.summary.pattern.exec(output[lesson.summary.stream ?? "stdout"])?.[1] ?? "";
 };
 
 /** 結果が期待と合うかを確かめる。合わないところをまとめて返す */
-export const checkExpect = (
-  lesson: LessonSpec,
-  result: { readonly exitCode: number | null; readonly stdout: string },
-): string[] => {
+export const checkExpect = (lesson: LessonSpec, result: LessonOutput): string[] => {
   const errors: string[] = [];
   const exitCode = lesson.expect?.exitCode ?? 0;
   if (result.exitCode !== exitCode) {
@@ -62,7 +71,7 @@ export const checkExpect = (
   }
   const expected = lesson.expect?.summary;
   if (expected !== undefined) {
-    const actual = summarize(lesson, result.stdout);
+    const actual = summarize(lesson, result);
     if (actual !== expected) {
       errors.push(`${lesson.summary?.label ?? "要約"}が "${actual ?? ""}" (期待は "${expected}")`);
     }

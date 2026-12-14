@@ -1,7 +1,8 @@
 import type { LessonSpec } from "../src/core/lesson-spec.ts";
+import { bunPrimes } from "./bun-primes/lesson.ts";
+import { bunTypeError } from "./bun-type-error/lesson.ts";
 import { dieHard } from "./diehard/lesson.ts";
 import { jqBasics } from "./jq-basics/lesson.ts";
-import { nodePrimes } from "./node-primes/lesson.ts";
 import { perlScores } from "./perl-scores/lesson.ts";
 import { pythonOrders } from "./python-orders/lesson.ts";
 import { shellWords } from "./shell-words/lesson.ts";
@@ -15,7 +16,8 @@ import { shellWords } from "./shell-words/lesson.ts";
 export const lessons: readonly LessonSpec[] = [
   shellWords,
   pythonOrders,
-  nodePrimes,
+  bunPrimes,
+  bunTypeError,
   perlScores,
   jqBasics,
   dieHard,

@@ -10,12 +10,12 @@
 - 登録された環境から 1 つを選ぶとビルドする。ファイルは sha256 で確かめる。ビルドした道具は端末からも使える
   - シェル (bash、awk、sed など Debian にあるもの。取得なし)
   - Python 3.13 (conda-forge の CPython と標準ライブラリが使う共有ライブラリ)
-  - Node.js 24 (nodejs.org の公式バイナリ。TypeScript もそのまま動く)
+  - Bun 1.4 (Bun の公式 npm パッケージ。TypeScript は `bun --check` で型チェックしてから動かし、型エラーがあれば終了コード 1 で止まる)
   - Perl 5.40 (Debian にあるもの。取得なし)
   - jq (公式の静的バイナリ)
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
 - 環境ごとの例を選んで実行する (⌘/Ctrl+Enter)。ファイルはエディタ (色分け、Tab で字下げ、補完) で書き換えられ、出力は実行ごとに終了コードと時間付きで並ぶ。各段階の時間は「計測」タブに出る
-  - シェルで単語を数える、Python で注文を集計する、TypeScript で素数を数える、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
+  - シェルで単語を数える、Python で注文を集計する、TypeScript で素数を数える、型エラーで止まるのを見る、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
 
 ## 道具と例を足す
 
@@ -27,7 +27,7 @@
 
 - 取得なし: `envs/shell`、`envs/perl`
 - バイナリ 1 つ: `envs/jq`
-- 公式の tar.xz を展開: `envs/node`
+- 公式の npm パッケージを展開し、型のパッケージを並べる: `envs/bun`
 - conda-forge のパッケージを並べる: `envs/python` (`envs/conda-forge.ts` が url と展開の行を作る)。conda-forge は aarch64 向けに Ruby、Go、R、Lua、Julia なども配っているので、同じ形で足せる
 
 ゲストは aarch64 の Debian 13 (glibc 2.41) なので、linux-aarch64 (arm64) 向けのバイナリを選ぶ
@@ -78,7 +78,7 @@ vp run deploy           # ビルドして配る
 
 `pnpm deploy` は pnpm に組み込みの別のコマンドなので、配信には必ず `vp run deploy` を使う
 
-- Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB、Node.js 31 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
+- Workers の静的アセットは 1 ファイル 25 MiB まで。それを超えるファイル (Debian のイメージ 78 MB、JDK 35 MB、Bun 52 MB) はビルド時に 20 MiB ごとに分割し、`deploy/worker.ts` が元のパスで Range 要求に答える
 - COOP/COEP は静的アセットには `public/_headers`、Worker の応答には `deploy/worker.ts` が付ける
 - 配信先の確認: `SMOKE_BASE_URL=<配信先の URL> vp run smoke` で、イメージと環境のファイルを配信先から取って、すべての例まで通す
   - 配信先を Access で守っているときは、`CF_ACCESS_CLIENT_ID` と `CF_ACCESS_CLIENT_SECRET` に service token を渡す (次の「Cloudflare Access で守る」)
