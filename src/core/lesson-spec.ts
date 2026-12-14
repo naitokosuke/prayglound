@@ -32,6 +32,11 @@ export interface LessonExpect {
    * 言語サーバのある環境で smoke が突き合わせる。省略すると診断が 1 つもないことを期待する
    */
   readonly diagnostics?: readonly string[];
+  /**
+   * 最初の診断の位置で hover が出るか。省略すると出ることを期待する
+   * hover を出せない言語サーバの例だけ false にし、わけを環境の宣言に書く
+   */
+  readonly hover?: boolean;
 }
 
 export interface LessonSpec {
