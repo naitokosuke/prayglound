@@ -4,6 +4,7 @@ import { bunTypeError } from "./bun-type-error/lesson.ts";
 import { dieHard } from "./diehard/lesson.ts";
 import { jqBasics } from "./jq-basics/lesson.ts";
 import { perlScores } from "./perl-scores/lesson.ts";
+import { perlTypo } from "./perl-typo/lesson.ts";
 import { pythonOrders } from "./python-orders/lesson.ts";
 import { pythonTypeError } from "./python-type-error/lesson.ts";
 import { shellQuote } from "./shell-quote/lesson.ts";
@@ -23,6 +24,7 @@ export const lessons: readonly LessonSpec[] = [
   bunPrimes,
   bunTypeError,
   perlScores,
+  perlTypo,
   jqBasics,
   dieHard,
 ];

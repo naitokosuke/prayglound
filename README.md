@@ -11,11 +11,11 @@
   - シェル (bash、awk、sed など Debian にあるもの。ShellCheck (`shellcheck`) も入り、エディタには bash-language-server が ShellCheck の警告と hover を出す)
   - Python 3.13 (conda-forge の CPython と標準ライブラリが使う共有ライブラリ。型チェッカーの ty (`ty check`) も入り、エディタには ty の言語サーバが型エラーと hover を出す)
   - Bun 1.4 (Bun の公式 npm パッケージ。TypeScript は `bun --check` で型チェックしてから動かし、型エラーがあれば終了コード 1 で止まる。エディタには TypeScript 7 の言語サーバが型エラーと hover を出す)
-  - Perl 5.40 (Debian にあるもの。取得なし)
+  - Perl 5.40 (Debian にあるもの。エディタには Perl Navigator が perl -c の文法エラーを出す)
   - jq (公式の静的バイナリ)
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
 - 環境ごとの例を選んで実行する (⌘/Ctrl+Enter)。ファイルはエディタ (色分け、Tab で字下げ、補完。言語サーバのある環境では型エラーの下線、hover、定義へ移動) で書き換えられ、出力は実行ごとに終了コードと時間付きで並ぶ。各段階の時間は「計測」タブに出る
-  - シェルで単語を数える、引用し忘れを ShellCheck で見つける、Python で注文を集計する、型エラーを ty で見つける、TypeScript で素数を数える、型エラーで止まるのを見る、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
+  - シェルで単語を数える、引用し忘れを ShellCheck で見つける、Python で注文を集計する、型エラーを ty で見つける、TypeScript で素数を数える、型エラーで止まるのを見る、Perl で CSV を集計する、打ち間違いを perl -c で見つける、jq で JSON を絞り込む、DieHard を TLC で検査する
 
 ## 道具と例を足す
 
@@ -25,10 +25,9 @@
 
 画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない。見本は次のとおり
 
-- 取得なし: `envs/perl`
 - バイナリ 1 つ: `envs/jq`
 - 公式の npm パッケージを展開し、型のパッケージと言語サーバを並べる: `envs/bun` (`envs/npm.ts` が url と展開の行を作る)
-- JavaScript の言語サーバを Bun で動かす: `envs/shell` (bash-language-server の npm パッケージを並べ、ShellCheck を足す)
+- JavaScript の言語サーバを Bun で動かす: `envs/shell` (bash-language-server の npm パッケージを並べ、ShellCheck を足す)、`envs/perl` (Perl Navigator)
 - conda-forge のパッケージを並べ、PyPI の wheel から言語サーバを足す: `envs/python` (`envs/conda-forge.ts` が url と展開の行を作る)。conda-forge は aarch64 向けに Ruby、Go、R、Lua、Julia なども配っているので、同じ形で足せる
 
 ゲストは aarch64 の Debian 13 (glibc 2.41) なので、linux-aarch64 (arm64) 向けのバイナリを選ぶ

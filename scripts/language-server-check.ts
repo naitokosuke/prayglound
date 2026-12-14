@@ -188,6 +188,7 @@ const connect = async (
 const openFile = async (
   connection: rpc.MessageConnection,
   pushed: Pushed | undefined,
+  expectHover: boolean,
   uri: string,
   languageId: string,
   text: string,
@@ -201,8 +202,48 @@ const openFile = async (
   }
   return {
     codes: found.codes,
-    errors: found.hover === "" ? [`${uri} の診断の位置で hover が空`] : [],
+    errors:
+      found.hover === undefined || (found.hover !== "") === expectHover
+        ? []
+        : [
+            expectHover
+              ? `${uri} の診断の位置で hover が空`
+              : `${uri} の診断の位置で hover が出た (宣言の expect.hover を外す)`,
+          ],
   };
+};
+
+type Session = Awaited<ReturnType<typeof connect>>;
+
+/** 例のファイルのうち、サーバの言語のものを 1 つずつ開く (ゲストのサーバを混ませない) */
+const openLessonFiles = async (
+  { connection, pushed }: Session,
+  server: LanguageServerSpec,
+  lesson: LessonSpec,
+  read: (name: string) => Promise<string>,
+): Promise<{ codes: string[]; errors: string[] }> => {
+  const dir = lessonDir(lesson);
+  const codes: string[] = [];
+  const errors: string[] = [];
+  for (const name of lesson.files) {
+    const languageId = languageIdOf(server, name);
+    if (languageId !== undefined) {
+      // oxlint-disable-next-line no-await-in-loop
+      const text = await read(name);
+      // oxlint-disable-next-line no-await-in-loop
+      const opened = await openFile(
+        connection,
+        pushed,
+        lesson.expect?.hover ?? true,
+        `file://${dir}/${name}`,
+        languageId,
+        text,
+      );
+      codes.push(...opened.codes);
+      errors.push(...opened.errors);
+    }
+  }
+  return { codes, errors };
 };
 
 /** 言語サーバに例のファイルを開かせ、診断と hover を確かめる。間違いを返す */
@@ -217,27 +258,16 @@ export const checkLanguageServer = async (
     return [];
   }
   const t0 = performance.now();
-  const dir = lessonDir(lesson);
   const codes: string[] = [];
   const errors: string[] = [];
   try {
-    const { connection, close, pushed } = await connect(guest, spec, server, dir);
+    const session = await connect(guest, spec, server, lessonDir(lesson));
     try {
-      for (const name of lesson.files) {
-        const languageId = languageIdOf(server, name);
-        if (languageId !== undefined) {
-          // ファイルは 1 つずつ開く (ゲストのサーバを混ませない)
-          const uri = `file://${dir}/${name}`;
-          // oxlint-disable-next-line no-await-in-loop
-          const text = await read(name);
-          // oxlint-disable-next-line no-await-in-loop
-          const opened = await openFile(connection, pushed, uri, languageId, text);
-          codes.push(...opened.codes);
-          errors.push(...opened.errors);
-        }
-      }
+      const opened = await openLessonFiles(session, server, lesson, read);
+      codes.push(...opened.codes);
+      errors.push(...opened.errors);
     } finally {
-      close();
+      session.close();
     }
   } catch (error) {
     errors.push(`言語サーバ ${String(error)}`);

@@ -139,6 +139,11 @@ export default defineConfig({
         ),
       },
       {
+        // 環境と例の一覧は、道具や例を足すたびに import が 1 つずつ増える
+        files: ["envs/index.ts", "lessons/index.ts"],
+        rules: { "import/max-dependencies": "off" },
+      },
+      {
         files: ["src/ui/**"],
         rules: restrict(uiLayer, editorLibs),
       },
