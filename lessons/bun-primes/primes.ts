@@ -1,4 +1,4 @@
-// node は型を外してそのまま動かす。型注釈はそのまま書ける
+// bun --check は型を確かめてから動かす。型エラーがあれば表示して終了コード 1 で止まる
 const sieve = (limit: number): number[] => {
   const composite: boolean[] = Array.from({ length: limit + 1 }, () => false);
   const primes: number[] = [];

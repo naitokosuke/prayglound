@@ -1,6 +1,6 @@
 import type { EnvSpec } from "../src/core/env-spec.ts";
+import { bunEnv } from "./bun/env.ts";
 import { jq } from "./jq/env.ts";
-import { node } from "./node/env.ts";
 import { perl } from "./perl/env.ts";
 import { python } from "./python/env.ts";
 import { shell } from "./shell/env.ts";
@@ -13,4 +13,4 @@ import { tlaTlc } from "./tla-tlc/env.ts";
  * 既定は取得するものがないシェルにして、起動してすぐ試せるようにする
  * 道具を足すときは envs/<id>/env.ts を書いてここに加える。アプリのコードは変えない
  */
-export const envs: readonly EnvSpec[] = [shell, python, node, perl, jq, tlaTlc];
+export const envs: readonly EnvSpec[] = [shell, python, bunEnv, perl, jq, tlaTlc];

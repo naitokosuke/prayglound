@@ -17,6 +17,8 @@ const lesson: LessonSpec = {
   expect: { summary: "3" },
 };
 
+const out = (stdout: string, stderr = "") => ({ stdout, stderr });
+
 test("正しい宣言には間違いがない", () => {
   expect(validateLessonSpec(lesson)).toEqual([]);
 });
@@ -38,15 +40,20 @@ test("例のディレクトリで run を実行する", () => {
 });
 
 test("出力から要約を拾う", () => {
-  expect(summarize(lesson, "...\ncount: 3\n")).toBe("3");
-  expect(summarize(lesson, "nothing")).toBe("");
-  expect(summarize({ ...lesson, summary: undefined }, "count: 3")).toBeUndefined();
+  expect(summarize(lesson, out("...\ncount: 3\n"))).toBe("3");
+  expect(summarize(lesson, out("nothing", "count: 3"))).toBe("");
+  expect(summarize({ ...lesson, summary: undefined }, out("count: 3"))).toBeUndefined();
+  const fromStderr: LessonSpec = {
+    ...lesson,
+    summary: { label: "数", pattern: /count: (\d+)/u, stream: "stderr" },
+  };
+  expect(summarize(fromStderr, out("count: 1", "count: 2"))).toBe("2");
 });
 
 test("期待との違いを返す", () => {
-  expect(checkExpect(lesson, { exitCode: 0, stdout: "count: 3" })).toEqual([]);
-  expect(checkExpect(lesson, { exitCode: 1, stdout: "count: 4" })).toHaveLength(2);
-  expect(checkExpect({ ...lesson, expect: { exitCode: 1 } }, { exitCode: 1, stdout: "" })).toEqual(
-    [],
-  );
+  expect(checkExpect(lesson, { exitCode: 0, stdout: "count: 3", stderr: "" })).toEqual([]);
+  expect(checkExpect(lesson, { exitCode: 1, stdout: "count: 4", stderr: "" })).toHaveLength(2);
+  expect(
+    checkExpect({ ...lesson, expect: { exitCode: 1 } }, { exitCode: 1, stdout: "", stderr: "" }),
+  ).toEqual([]);
 });

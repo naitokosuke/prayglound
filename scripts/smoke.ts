@@ -109,7 +109,7 @@ const run = async (guest: Environment, lesson: LessonSpec): Promise<string[]> =>
   );
   t0 = performance.now();
   const result = await sh(guest, lessonScript(lesson));
-  const summary = summarize(lesson, result.stdout);
+  const summary = summarize(lesson, result);
   const errors = checkExpect(lesson, result);
   const detail = summary === undefined ? "" : `、${lesson.summary?.label ?? "要約"} ${summary}`;
   console.log(`${lesson.title}: ${seconds(t0)} 秒${detail}、終了コード ${String(result.exitCode)}`);
