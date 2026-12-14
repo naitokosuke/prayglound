@@ -4,7 +4,7 @@ import { condaForge, unpackConda } from "../conda-forge.ts";
 /**
  * Python の環境
  *
- * 組み立てると python と python3 が使える (~/.local/bin)
+ * ビルドすると python と python3 が使える (~/.local/bin)
  * conda-forge の CPython 3.13 (aarch64) と、標準ライブラリの拡張モジュールが使う共有ライブラリを置く
  * 依存は python の depends から、tk (GUI) と ld_impl (リンカ) と tzdata を除いたもの
  */

@@ -46,19 +46,19 @@ const runScript = async (
   return { code: await proc.ended, stdout };
 };
 
-/** 環境を組み立てる。組み立て済みなら確かめるだけ。組み立てられたら true */
+/** 環境をビルドする。ビルド済みなら確かめるだけ。ビルドできたら true */
 export const installEnv = async (
   env: Environment,
   spec: EnvSpec,
   { record, appendBuild }: Recorder,
 ): Promise<boolean> => {
-  appendBuild(`$ ${spec.title} を組み立てる\n`);
+  appendBuild(`$ ${spec.title} をビルド\n`);
   const t0 = now();
   const { code, stdout } = await runScript(env, installScript(spec), (_stream, text) => {
     appendBuild(text);
   });
-  const note = stdout.includes("組み立て済み") ? "組み立て済みを確認しただけ" : "取得と展開";
-  record(`${spec.title} の組み立て`, now() - t0, `${note}、終了コード ${String(code)}`);
+  const note = stdout.includes("ビルド済み") ? "ビルド済みを確認しただけ" : "取得と展開";
+  record(`${spec.title} のビルド`, now() - t0, `${note}、終了コード ${String(code)}`);
   return code === 0;
 };
 

@@ -18,9 +18,9 @@ test("ハッシュと url の間違いを見つける", () => {
   expect(validateEnvSpec(bad)).toHaveLength(3);
 });
 
-test("組み立て済みなら setup の前に抜ける", () => {
+test("ビルド済みなら setup の前に抜ける", () => {
   const script = installScript(spec);
-  expect(script.indexOf("組み立て済み")).toBeLessThan(script.indexOf('cp "$ASSETS/a.jar"'));
+  expect(script.indexOf("ビルド済み")).toBeLessThan(script.indexOf('cp "$ASSETS/a.jar"'));
   expect(script).toContain(`http://assets.prayglound.internal/${"a".repeat(64)}`);
 });
 

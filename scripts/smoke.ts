@@ -1,4 +1,4 @@
-// ブラウザと同じ runtime を Node の unkernel で動かし、登録された環境を組み立てて、例を期待と突き合わせる
+// ブラウザと同じ runtime を Node の unkernel で動かし、登録された環境をビルドして、例を期待と突き合わせる
 // 先に vp run fetch-assets を実行しておく。vp run smoke で動かす
 // 引数に環境か例の id を渡すと、それだけを確かめる (例: node scripts/smoke.ts jq-basics)
 // SMOKE_BASE_URL に配信先 (例: https://prayglound.example.workers.dev) を渡すと、
@@ -96,7 +96,7 @@ const install = async (guest: Environment, spec: EnvSpec): Promise<boolean> => {
   });
   await proc.closeStdin();
   const code = await proc.ended;
-  console.log(`${spec.title} の組み立て: ${seconds(t0)} 秒 (終了コード ${String(code)})`);
+  console.log(`${spec.title} のビルド: ${seconds(t0)} 秒 (終了コード ${String(code)})`);
   return code === 0;
 };
 
@@ -122,10 +122,10 @@ const run = async (guest: Environment, lesson: LessonSpec): Promise<string[]> =>
 
 const failures: string[] = [];
 for (const spec of pickedEnvs) {
-  // 組み立ては順に行う (ゲストは 1 CPU で、出力も混ざらない)
+  // ビルドは順に行う (ゲストは 1 CPU で、出力も混ざらない)
   // oxlint-disable-next-line no-await-in-loop
   if (!(await install(env, spec))) {
-    failures.push(`${spec.id}: 組み立てに失敗`);
+    failures.push(`${spec.id}: ビルドに失敗`);
     continue;
   }
   for (const lesson of lessonsFor(catalog, spec.id).filter((l) => pickedLessons.includes(l))) {

@@ -30,7 +30,7 @@ export interface RunRecord {
   readonly note: string;
 }
 
-/** 起動、組み立て、実行にかかった時間 */
+/** 起動、ビルド、実行にかかった時間 */
 const useMeasurements = () => {
   const measurements = shallowRef<readonly Measurement[]>([]);
   const record = (label: string, ms: number, note = ""): void => {
@@ -89,7 +89,7 @@ const useRuns = () => {
   return { runs, startRun, appendRun, finishRun, clearRuns };
 };
 
-/** 計測、実行ごとの出力、組み立てのログの記録 */
+/** 計測、実行ごとの出力、ビルドログの記録 */
 export const useRecorder = () => {
   const buildLog = shallowRef("");
   const appendBuild = (text: string): void => {

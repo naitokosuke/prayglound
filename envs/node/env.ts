@@ -3,7 +3,7 @@ import type { EnvSpec } from "../../src/core/env-spec.ts";
 /**
  * Node.js の環境 (JavaScript と TypeScript)
  *
- * 組み立てると node が使える (~/.local/bin/node)。TypeScript は node がそのまま型を外して動かす
+ * ビルドすると node が使える (~/.local/bin/node)。TypeScript は node がそのまま型を外して動かす
  * nodejs.org の公式バイナリ (linux-arm64) を使う。nodejs.org は CORS を許すのでブラウザが直接取れる
  * sha256 は v24.24.0 の SHASUMS256.txt と照らした
  * npm は入るが、Linux の中から registry には届かない (README の既知の制限)

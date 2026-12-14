@@ -9,7 +9,7 @@
 | `src/core/`    | 接続口 `Environment`、環境の宣言 `EnvSpec`、例の宣言 `LessonSpec`、一覧 `Catalog` | なし                  |
 | `src/runtime/` | `Environment` を unkernel で実装する                                              | `src/core/`、unkernel |
 | `src/ui/`      | 学習アプリも Linux も知らない画面部品                                             | なし                  |
-| `src/app/`     | 画面と runtime と教材を組み立てる                                                 | すべて                |
+| `src/app/`     | 画面と runtime と教材をつなぐ                                                     | すべて                |
 | `envs/`        | 環境の宣言と一覧 (データだけ)                                                     | `src/core/` の型      |
 | `lessons/`     | 例の宣言、置くファイル、期待する結果、一覧                                        | `src/core/` の型      |
 
@@ -49,16 +49,16 @@ src/app/editor.ts                どの実装を使うかを決める 1 行
 envs/<id>/env.ts ──► envs/index.ts ──┐
 lessons/<id>/lesson.ts ► lessons/index.ts ─┼─► src/app/catalog.ts (画面の選択肢)
                                       ├─► scripts/fetch-assets.ts (環境のファイルを /mirror/ に置く)
-                                      └─► scripts/smoke.ts (全部を組み立て、例を期待と突き合わせる)
+                                      └─► scripts/smoke.ts (全部をビルドし、例を期待と突き合わせる)
 ```
 
 - 一覧の整合 (id の重なり、例が登録されていない環境を指していないか、宣言の形) は `validateCatalog` が確かめ、テストと smoke が使う
 - 例のファイルは画面では `import.meta.glob` で選んだときに読み、smoke ではディスクから読む
 
-## 環境の組み立て
+## 環境のビルド
 
 ```text
-envs/<id>/env.ts (宣言: ファイルの url と sha256、組み立てのシェル)
+envs/<id>/env.ts (宣言: ファイルの url と sha256、ビルドのシェル)
   │ installScript() がシェルスクリプトにする (src/core/env-spec.ts)
   ▼
 ゲストの /bin/sh で実行
@@ -71,8 +71,8 @@ envs/<id>/env.ts (宣言: ファイルの url と sha256、組み立てのシェ
 ゲストが sha256sum で確かめ、展開して $HOME/.local/share/prayglound/envs/<id> に置く
 ```
 
-- 組み立ては Linux の中のシェルで行う。ホスト側はファイルを渡すだけで、中身を知らない
-- 組み立て済みかは宣言の `ready` で確かめ、済んでいれば何もしない
+- ビルドは Linux の中のシェルで行う。ホスト側はファイルを渡すだけで、中身を知らない
+- ビルド済みかは宣言の `ready` で確かめ、済んでいれば何もしない
 - ブラウザでは変更を IndexedDB のデータディスクに残す。1 つのタブだけが書けるよう Web Locks で守る
 
 ## 例の実行
@@ -80,7 +80,7 @@ envs/<id>/env.ts (宣言: ファイルの url と sha256、組み立てのシェ
 ```text
 lessons/<id>/lesson.ts (宣言: 使う環境、置くファイル、実行するコマンド、要約の正規表現、期待する値)
   │ 画面は選んだ例の写しを持ち、ファイルと run を書き換えられる (useDraft)
-  │ 環境がまだなら先に組み立てる
+  │ 環境がまだなら先にビルドする
   ▼
 写しのファイルをゲストの ~/lessons/<id>/ に置き、そこで run を実行する (lessonScript)
   │

@@ -5,7 +5,7 @@ Linux への接続口と、環境と例の宣言
 ## 置くもの
 
 - `Environment`: exec、端末、パイプでつないだプロセス
-- `EnvSpec`: 道具をどこから取り、どう組み立てるか。`installScript()` がシェルスクリプトにする
+- `EnvSpec`: 道具をどこから取り、どうビルドするか。`installScript()` がシェルスクリプトにする
 - `LessonSpec`: どの環境で、どのファイルを置き、何を実行し、出力から何を拾うか。`lessonScript()`、`summarize()`、`checkExpect()`
 - `Catalog`: 環境と例の一覧。`validateCatalog()` が整合を確かめる
 
