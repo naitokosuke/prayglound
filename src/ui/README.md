@@ -5,9 +5,13 @@
 ## 置くもの
 
 - 端末 (`TerminalView`)。`write` と `onOutput` を持つものなら何にでもつなげる
-- ファイルの編集 (`FileEditor`)。名前と中身の並びを受け取り、タブで切り替えて書き換えを `edit` で返す
+- ファイルの編集 (`EditorPane`)。名前と中身の並びと `createEditor` を受け取り、タブで切り替えて書き換えを `edit` で返す。⌘/Ctrl+Enter で `run`
+- エディタの接続口 (`editor/editor.ts`) と実装 (`editor/<lib>/`)。どの実装でも `editor/contract.ts` のテストが通る
+- タブの並び (`TabList`)、実行ごとの出力 (`RunOutput`)
 
 ## 制約
 
 - `src/core/`、`src/runtime/`、`src/app/`、unkernel を import しない (lint が error にする)
+- エディタのライブラリ (`@codemirror/*` など) は `editor/<lib>/` の中だけで import する (lint が error にする)
+- 色は `src/style.css` の CSS 変数だけを使い、明るい画面と暗い画面の両方で読めるようにする
 - 別のアプリにそのまま持ち出せる状態を保つ
