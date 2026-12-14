@@ -4,13 +4,75 @@
   box-sizing: border-box;
 }
 
+/* 色は全部ここで決める。部品はこの変数だけを使う */
 :root {
-  --color-danger: #b00020;
-  --color-muted: #666;
-  --color-border: #ccc;
+  color-scheme: light dark;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --editor-bg: #ffffff;
+  --fg: #1f2328;
+  --fg-muted: #656d76;
+  --border: #d8dee4;
+  --border-strong: #c3cad1;
+  --accent: #0969da;
+  --on-accent: #ffffff;
+  --selection: #b6d6fb;
+  --active-line: #f3f6fa;
+  --search-match: #fff1a8;
+  --shadow: rgb(31 35 40 / 0.15);
+  --success: #1a7f37;
+  --danger: #cf222e;
+  --warning-bg: #fff8c5;
+  --warning-fg: #6a4b00;
+
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-number: #0550ae;
+  --syntax-comment: #6e7781;
+  --syntax-function: #8250df;
+  --syntax-type: #953800;
+  --syntax-property: #0550ae;
+  --syntax-definition: #24292f;
+  --syntax-punctuation: #57606a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --editor-bg: #0d1117;
+    --fg: #e6edf3;
+    --fg-muted: #8d96a0;
+    --border: #30363d;
+    --border-strong: #3d444d;
+    --accent: #4493f8;
+    --on-accent: #0d1117;
+    --selection: #264f78;
+    --active-line: #161b22;
+    --search-match: #6e5800;
+    --shadow: rgb(0 0 0 / 0.5);
+    --success: #3fb950;
+    --danger: #f85149;
+    --warning-bg: #3b2e00;
+    --warning-fg: #f2cc60;
+
+    --syntax-keyword: #ff7b72;
+    --syntax-string: #a5d6ff;
+    --syntax-number: #79c0ff;
+    --syntax-comment: #8b949e;
+    --syntax-function: #d2a8ff;
+    --syntax-type: #ffa657;
+    --syntax-property: #79c0ff;
+    --syntax-definition: #e6edf3;
+    --syntax-punctuation: #8b949e;
+  }
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--fg);
   font-family: system-ui, sans-serif;
 }

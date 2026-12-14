@@ -17,12 +17,27 @@ const isolation = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
-const layer = (group: string[], message: string) => {
+// エディタの外部ライブラリは src/ui/editor/<lib>/ だけが使い、ほかは CodeEditor (src/ui/editor/editor.ts) を通す
+// Monaco などに差し替えるとき、触るのはその実装のディレクトリと src/app/editor.ts の 1 行だけにする
+const editorLibs = {
+  group: ["@codemirror/*", "@lezer/*", "codemirror", "monaco-editor", "monaco-editor/*"],
+  message:
+    "エディタのライブラリは src/ui/editor/<lib>/ の中だけで使う。ほかは src/ui/editor/editor.ts の CodeEditor を通す。",
+};
+
+const restrict = (...patterns: { group: string[]; message: string }[]) => {
   const rule: ["error", { patterns: { group: string[]; message: string }[] }] = [
     "error",
-    { patterns: [{ group, message }] },
+    { patterns },
   ];
   return { "no-restricted-imports": rule };
+};
+
+const layer = (group: string[], message: string) => restrict({ group, message }, editorLibs);
+
+const uiLayer = {
+  group: ["unkernel", "unkernel/*", "**/core/**", "**/runtime/**", "**/app/**"],
+  message: "src/ui は学習アプリも Linux も知らない汎用部品にする。",
 };
 
 // unkernel の dist/_chunks/core.mjs は圧縮後も約 610 kB ある 1 つのモジュールで、Rolldown でも分けられない
@@ -80,6 +95,8 @@ export default defineConfig({
       "typescript/prefer-readonly": "error",
       // Uint8Array や Request、ReadableStream などの組み込み型は readonly にできないので切る
       "typescript/prefer-readonly-parameter-types": "off",
+
+      ...restrict(editorLibs),
     },
     // 層の境界 (docs/architecture.md を参照)
     overrides: [
@@ -123,10 +140,11 @@ export default defineConfig({
       },
       {
         files: ["src/ui/**"],
-        rules: layer(
-          ["unkernel", "unkernel/*", "**/core/**", "**/runtime/**", "**/app/**"],
-          "src/ui は学習アプリも Linux も知らない汎用部品にする。",
-        ),
+        rules: restrict(uiLayer, editorLibs),
+      },
+      {
+        files: ["src/ui/editor/codemirror/**"],
+        rules: restrict(uiLayer),
       },
     ],
     options: { typeAware: true, denyWarnings: true },

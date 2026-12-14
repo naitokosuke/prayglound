@@ -24,8 +24,24 @@
 | `src/runtime/` は画面を知らない                           | 同上                                                           |
 | `src/ui/` は core、runtime、app、unkernel を使わない      | 同上                                                           |
 | `src/app/` と `scripts/` は特定の環境や例を import しない | 同上 (一覧の `envs/index.ts` と `lessons/index.ts` だけを読む) |
+| エディタのライブラリは `src/ui/editor/<lib>/` だけが使う  | 同上 (全体で禁止し、実装のディレクトリだけ外す)                |
 
 どれも `vp run check` と pre-commit フックで実行される
+
+## エディタ
+
+画面は `src/ui/editor/editor.ts` の `CodeEditor` だけを通してエディタを使う。CodeMirror や Monaco の型はそこに出てこない
+
+```text
+src/ui/editor/editor.ts          CodeEditor、LanguageServerBinding (接続口)
+src/ui/editor/codemirror/        CodeMirror 6 での実装。@codemirror/* を使うのはここだけ
+src/ui/editor/contract.ts        どの実装でも通るべきテスト
+src/ui/EditorPane.vue            ファイルのタブとエディタ。createEditor を受け取るだけ
+src/app/editor.ts                どの実装を使うかを決める 1 行
+```
+
+- 別のライブラリに替えるときは `src/ui/editor/<lib>/` に `CodeEditor` を実装し、`editorContract` のテストを通してから `src/app/editor.ts` を替える
+- 言語サーバとは JSON-RPC の文字列を運ぶ `MessageTransport` でつなぐ。Content-Length の枠付けやプロセスはエディタの外が受け持つ
 
 ## 一覧
 

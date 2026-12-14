@@ -14,23 +14,28 @@ export interface Draft {
   readonly run: string;
   /** 書き換えたら true。宣言の期待とは突き合わせない */
   readonly edited: boolean;
+  /** 元のファイルを読み直すたびに増える。エディタはこれが変わったときだけ中身を入れ替える */
+  readonly revision: number;
 }
 
-const loadDraft = async (lesson: LessonSpec): Promise<Draft> => ({
+const loadDraft = async (lesson: LessonSpec, revision: number): Promise<Draft> => ({
   lessonId: lesson.id,
   files: await Promise.all(
     lesson.files.map(async (name) => ({ name, content: await readLessonFile(lesson, name) })),
   ),
   run: lesson.run,
   edited: false,
+  revision,
 });
 
 /** 選んだ例の写し。例を選ぶと元のファイルを読み、画面での書き換えを持つ */
 export const useDraft = (lesson: () => LessonSpec | undefined) => {
   const draft = shallowRef<Draft>();
+  let revision = 0;
   const reset = async (): Promise<void> => {
     const current = lesson();
-    const next = current === undefined ? undefined : await loadDraft(current);
+    revision += 1;
+    const next = current === undefined ? undefined : await loadDraft(current, revision);
     // 読んでいるあいだに別の例を選んだら捨てる
     if (lesson() === current) {
       draft.value = next;
@@ -53,6 +58,6 @@ export const useDraft = (lesson: () => LessonSpec | undefined) => {
   };
   /** 実行に使う写し。まだ読めていなければ元のファイルを読む */
   const forRun = (current: LessonSpec): Promise<Draft> =>
-    draft.value?.lessonId === current.id ? Promise.resolve(draft.value) : loadDraft(current);
+    draft.value?.lessonId === current.id ? Promise.resolve(draft.value) : loadDraft(current, 0);
   return { draft, edit, setRun, reset, forRun };
 };
