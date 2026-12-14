@@ -28,7 +28,7 @@ const {
 const panels = [
   { id: "output", label: "出力" },
   { id: "terminal", label: "端末" },
-  { id: "build", label: "組み立て" },
+  { id: "build", label: "ビルドログ" },
   { id: "measure", label: "計測" },
 ];
 const panel = shallowRef("output");
@@ -179,24 +179,30 @@ onBeforeUnmount(() => {
       </section>
 
       <section aria-label="結果" class="card output">
-        <TabList label="結果" :tabs="panels" :selected="panel" @select="selectPanel" />
+        <div class="head">
+          <TabList
+            class="head-tabs"
+            label="結果"
+            :tabs="panels"
+            :selected="panel"
+            @select="selectPanel"
+          />
+          <button
+            v-if="panel === 'output' && runs.length > 0"
+            type="button"
+            class="button small"
+            @click="lab.clearRuns"
+          >出力を消す</button>
+        </div>
         <div class="panel" role="tabpanel">
-          <div v-show="panel === 'output'" class="fill">
-            <RunOutput :entries="runs" />
-            <button
-              v-if="runs.length > 0"
-              type="button"
-              class="button small corner"
-              @click="lab.clearRuns"
-            >消す</button>
-          </div>
+          <RunOutput v-show="panel === 'output'" class="fill" :entries="runs" />
           <div v-show="panel === 'terminal'" class="fill">
             <p v-if="terminal === undefined" class="empty"
             >Linux が起動すると、ここで Debian の端末が使えます</p>
             <TerminalView v-else-if="terminalOpened" :port="terminal" />
           </div>
           <pre v-show="panel === 'build'" class="fill log">{{
-            buildLog === "" ? "環境を組み立てるときのログがここに出ます" : buildLog
+            buildLog === "" ? "環境のビルドログがここに出ます" : buildLog
           }}</pre>
           <div v-show="panel === 'measure'" class="fill measure">
             <table v-if="measurements.length > 0" class="table">
@@ -215,7 +221,7 @@ onBeforeUnmount(() => {
                 </tr>
               </tbody>
             </table>
-            <p v-else class="empty">起動、組み立て、実行にかかった時間がここに並びます</p>
+            <p v-else class="empty">起動、ビルド、実行にかかった時間がここに並びます</p>
             <button
               v-if="measurements.length > 0"
               type="button"
@@ -394,10 +400,17 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
 }
-.corner {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 12px;
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-inline-end: 8px;
+  border-block-end: 1px solid var(--border);
+
+  & .head-tabs {
+    flex: 1;
+    border-block-end: 0;
+  }
 }
 .log {
   margin: 0;
