@@ -117,10 +117,12 @@ class CodeMirrorEditor implements CodeEditor {
     this.disconnect();
     const connection = this.#connection;
     // 言語サーバがない環境では要らないので、つなぐときに読み込む
-    const [{ LSPClient, languageServerExtensions }, { pullDiagnostics }] = await Promise.all([
-      import("@codemirror/lsp-client"),
-      import("./pull-diagnostics.ts"),
-    ]);
+    const [{ LSPClient, languageServerExtensions }, { pullDiagnostics }, { publishDiagnostics }] =
+      await Promise.all([
+        import("@codemirror/lsp-client"),
+        import("./pull-diagnostics.ts"),
+        import("./lsp-diagnostics.ts"),
+      ]);
     if (connection !== this.#connection) {
       return;
     }
@@ -129,6 +131,8 @@ class CodeMirrorEditor implements CodeEditor {
       rootUri: binding.rootUri,
       // ブラウザの中の Linux で動くサーバは、最初の型チェックに数秒かかる
       timeout: REQUEST_TIMEOUT,
+      // 届いた診断は、拡張 (serverDiagnostics) より先にここで受け取り、範囲を行末に丸めて出す
+      notificationHandlers: { "textDocument/publishDiagnostics": publishDiagnostics },
       extensions: [...languageServerExtensions(), pullDiagnostics()],
     }).connect(toTransport(binding.transport));
     this.#reconfigureServers();
