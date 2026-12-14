@@ -13,7 +13,7 @@ import { type Draft, useDraft } from "./useDraft.ts";
  * - unsupported: このブラウザでは起動できない
  * - booting: Linux を起動している
  * - ready: 作業を受け付けられる
- * - busy: 組み立てか実行をしている
+ * - busy: ビルドか実行をしている
  * - failed: 起動に失敗した
  */
 export type Phase = "checking" | "unsupported" | "booting" | "ready" | "busy" | "failed";
@@ -49,7 +49,7 @@ const useQueue = (recorder: Recorder, booted: Promise<Environment | undefined>) 
     }
   };
 
-  /** 作業を順番待ちに入れる。失敗は組み立てのログに書いて、次の作業へ進む */
+  /** 作業を順番待ちに入れる。失敗はビルドログに書いて、次の作業へ進む */
   const enqueue = (label: string, task: (env: Environment) => Promise<void>): Promise<void> => {
     pending += 1;
     const next = tail.then(() => perform(label, task));
@@ -112,7 +112,7 @@ const useSelection = () => {
   return { envs: catalog.envs, envId, lessons, lessonId, lesson };
 };
 
-/** 環境を組み立てる。このページで組み立てを確かめた環境は飛ばす */
+/** 環境をビルドする。このページでビルドを確かめた環境は飛ばす */
 const useInstaller = (recorder: Recorder) => {
   const installed = new Set<string>();
   return async (current: Environment, id: string): Promise<boolean> => {
@@ -135,7 +135,7 @@ const useInstaller = (recorder: Recorder) => {
 type Linux = ReturnType<typeof useLinux>;
 type EnsureEnv = ReturnType<typeof useInstaller>;
 
-/** 例の実行と停止。環境がまだなら先に組み立てる */
+/** 例の実行と停止。環境がまだなら先にビルドする */
 const useRunner = (
   linux: Linux,
   ensureEnv: EnsureEnv,
@@ -167,8 +167,8 @@ const useRunner = (
 };
 
 /**
- * 画面を開くと Linux を起動し、選んだ環境を組み立てる
- * 例の実行は順番待ちに入れ、起動と組み立てが済んでから行う
+ * 画面を開くと Linux を起動し、選んだ環境をビルドする
+ * 例の実行は順番待ちに入れ、起動とビルドが済んでから行う
  */
 export const useLab = () => {
   const support = shallowRef<BrowserSupport>();
@@ -180,7 +180,7 @@ export const useLab = () => {
   const runner = useRunner(linux, ensureEnv, recorder, forRun);
 
   const install = (id: string): Promise<void> =>
-    linux.enqueue(`${envTitle(id)} を組み立てています`, async (env) => {
+    linux.enqueue(`${envTitle(id)} をビルドしています`, async (env) => {
       await ensureEnv(env, id);
     });
 
@@ -192,7 +192,7 @@ export const useLab = () => {
     }
   };
 
-  /** ブラウザを調べ、起動できれば起動して、選んでいる環境を組み立てる */
+  /** ブラウザを調べ、起動できれば起動して、選んでいる環境をビルドする */
   const start = async (): Promise<void> => {
     // 対応状況を調べるにも unkernel が要る。画面を出してから読み込む
     const { checkBrowserSupport } = await import("../runtime/support.ts");

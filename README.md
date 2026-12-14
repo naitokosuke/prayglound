@@ -1,25 +1,25 @@
 # prayglound
 
-ブラウザの中で Linux を起動し、好きな道具を組み立てて動かす playground
+ブラウザの中で Linux を起動し、好きな道具をビルドして動かす playground
 
-アプリは道具を知らない。どの道具も環境の宣言 (`envs/`) に従ってブラウザ内の Linux ([unkernel](https://github.com/pithings/unkernel)) の中で組み立て、例 (`lessons/`) も宣言から動かす。道具や例を足すときにアプリのコードは変えない
+アプリは道具を知らない。どの道具も環境の宣言 (`envs/`) に従ってブラウザ内の Linux ([unkernel](https://github.com/pithings/unkernel)) の中でビルドし、例 (`lessons/`) も宣言から動かす。道具や例を足すときにアプリのコードは変えない
 
 ## いまできること
 
-- ブラウザで Debian を起動し、端末を開く
-- 登録された環境から 1 つを選んで組み立てる。ファイルは sha256 で確かめる。組み立てた道具は端末からも使える
+- ページを開くとブラウザの中で Debian が起動する。端末も使える
+- 登録された環境から 1 つを選ぶとビルドする。ファイルは sha256 で確かめる。ビルドした道具は端末からも使える
   - シェル (bash、awk、sed など Debian にあるもの。取得なし)
   - Python 3.13 (conda-forge の CPython と標準ライブラリが使う共有ライブラリ)
   - Node.js 24 (nodejs.org の公式バイナリ。TypeScript もそのまま動く)
   - Perl 5.40 (Debian にあるもの。取得なし)
   - jq (公式の静的バイナリ)
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
-- 環境ごとの例を選んで実行し、出力の要約と各段階の時間を表にする。例のファイルと実行するコマンドは画面で書き換えてから実行できる
+- 環境ごとの例を選んで実行する (⌘/Ctrl+Enter)。ファイルはエディタ (色分け、Tab で字下げ、補完) で書き換えられ、出力は実行ごとに終了コードと時間付きで並ぶ。各段階の時間は「計測」タブに出る
   - シェルで単語を数える、Python で注文を集計する、TypeScript で素数を数える、Perl で CSV を集計する、jq で JSON を絞り込む、DieHard を TLC で検査する
 
 ## 道具と例を足す
 
-1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、組み立てのシェル、組み立て済みかを確かめるコマンド)。Debian に最初からある道具だけを使うなら、取るファイルと組み立ては空でよい
+1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、ビルドのシェル、ビルド済みかを確かめるコマンド)。Debian に最初からある道具だけを使うなら、取るファイルとビルドは空でよい
 2. `envs/index.ts` の一覧に加える
 3. 例を付けるなら `lessons/<id>/lesson.ts` に宣言し (`LessonSpec`: 使う環境、置くファイル、実行するコマンド、出力から拾う要約と期待する値)、ファイルを同じディレクトリに置いて `lessons/index.ts` に加える
 
@@ -46,15 +46,15 @@ vp run fetch-assets   # Debian のイメージ (78 MB) と環境のファイル�
 vp dev
 ```
 
-http://localhost:5173/ を開き、Linux を起動してから環境を選んで組み立て、例を選んで実行する (環境がまだなら実行の前に組み立てる)。「計測結果をコピー」で結果を貼り付けられる
+http://localhost:5173/ を開くと Linux が起動し、選んだ環境をビルドする。例を選んで ⌘/Ctrl+Enter で実行する。かかった時間は「計測」タブからコピーできる
 
 - 対応ブラウザは JSPI を持つもの (Chrome / Edge 137 以上、Firefox 153 以上、Safari 27 以上)
-- 組み立てた環境は IndexedDB に残り、2 回目は取得を飛ばす。`?fresh=1` を付けると毎回まっさらから始める
+- ビルドした環境は IndexedDB に残り、2 回目は取得を飛ばす。`?fresh=1` を付けると毎回まっさらから始める
 
 ブラウザを使わずに同じ流れを確かめるには
 
 ```sh
-vp run smoke          # Node の unkernel で起動し、すべての環境を組み立て、すべての例を期待と突き合わせる
+vp run smoke          # Node の unkernel で起動し、すべての環境をビルドし、すべての例を期待と突き合わせる
 node scripts/smoke.ts jq-basics   # 環境か例の id を渡すと、それだけを確かめる
 ```
 
@@ -121,7 +121,7 @@ Cloudflare の API は GitHub Actions の OIDC に公式には対応していな
 | `src/core/`    | Linux への接続口と、環境と例の宣言の型。Vue も unkernel も知らない |
 | `src/runtime/` | 接続口を unkernel で実装する                                       |
 | `src/ui/`      | 学習アプリを知らない画面部品 (端末など)                            |
-| `src/app/`     | 組み立て。ここだけが全部を知る                                     |
+| `src/app/`     | 全体をつなぐ。ここだけが全部を知る                                 |
 | `envs/`        | 道具の環境の宣言と、その一覧 (`envs/index.ts`)                     |
 | `lessons/`     | 例の宣言とファイル、その一覧 (`lessons/index.ts`)                  |
 | `deploy/`      | 配信 (Cloudflare Workers)。アプリのコードを知らない                |

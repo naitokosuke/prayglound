@@ -1,10 +1,10 @@
 # app
 
-アプリの組み立て。ここだけが core、runtime、ui、envs、lessons のすべてを知る
+アプリ全体をつなぐ層。ここだけが core、runtime、ui、envs、lessons のすべてを知る
 
 ## 置くもの
 
-- 画面 (`App.vue`) と、起動、環境の組み立て、例の実行の順番待ち (`useLab.ts`)。開くと起動し、選んだ環境を組み立てる
+- 画面 (`App.vue`) と、起動、環境のビルド、例の実行の順番待ち (`useLab.ts`)。開くと起動し、選んだ環境をビルドする
 - Linux の中で行う作業の 1 つずつ (`steps.ts`)、計測と出力の記録 (`recorder.ts`)
 - 使うエディタの実装の選択 (`editor.ts`)
 - 選んだ例の写し (`useDraft.ts`)。画面で書き換えたファイルとコマンドを持ち、実行に使う
