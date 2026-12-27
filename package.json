@@ -34,7 +34,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
     "@types/node": "^26.6.11",
-    "@vizejs/vite-plugin": "^0.903.0",
+    "@vizejs/vite-plugin": "^0.935.0",
     "cf": "^1.1.0",
     "jsdom": "^31.3.0",
     "tsrs": "7.1.0-beta.tsrs7",
@@ -42,7 +42,7 @@
     "typescript-native": "npm:typescript@7.1.0-beta",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vize": "^0.903.0"
+    "vize": "^0.935.0"
   },
   "devEngines": {
     "packageManager": {
