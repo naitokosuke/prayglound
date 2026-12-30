@@ -185,7 +185,9 @@ const shellcheck = {
 
 export const shell: EnvSpec = {
   id: "shell",
-  title: "シェル (bash)",
+  title: "Bash",
+  tagline: "bash、awk、sed、grep。ShellCheck の警告つき",
+  badge: { label: "sh", hue: 140 },
   assets: [npmAsset(bunRuntime), shellcheck, ...bashLanguageServer.map((pkg) => npmAsset(pkg))],
   setup: [
     unpackBun,

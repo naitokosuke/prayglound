@@ -76,6 +76,8 @@ const perlNavigator: readonly NpmPackage[] = [
 export const perl: EnvSpec = {
   id: "perl",
   title: "Perl",
+  tagline: "Perl 5.40。Perl Navigator の文法チェックつき",
+  badge: { label: "pl", hue: 285 },
   assets: [npmAsset(bunRuntime), ...perlNavigator.map((pkg) => npmAsset(pkg))],
   setup: [unpackBun, ...unpackNpm(perlNavigator)],
   ready:

@@ -1,5 +1,6 @@
 import type { EnvAsset, EnvSpec } from "../../src/core/env-spec.ts";
 import { condaForge, unpackConda } from "../conda-forge.ts";
+import { libffi, libsqlite, libzlib, ncurses, openssl, readline } from "../conda-libs.ts";
 
 /**
  * Python の環境
@@ -45,24 +46,9 @@ const conda = [
     "7366ffd7532a5b4698267a0b7f1aee3204aa0755d2dd2b0e6109e7e2958c9c57",
     84_960,
   ),
-  condaForge(
-    "linux-aarch64",
-    "libffi-3.7.0-hdaad0be_1.conda",
-    "b1879d78b622c5f4817fd6d77fe7ae3ab7b501542e3c2f4ac77198c54c62c189",
-    63_137,
-  ),
-  condaForge(
-    "linux-aarch64",
-    "libsqlite-3.55.0-hd26f1b6_100.conda",
-    "d885468db8b35c5961bcf348faf873c340ecaaddce49e14d0b8f2adc38d9d953",
-    995_921,
-  ),
-  condaForge(
-    "linux-aarch64",
-    "libzlib-1.3.2-hef77f89_4.conda",
-    "faeb5886b73b781af423464b431bdcf30aa2c59cda04f9861a7c404b5d1769bf",
-    71_996,
-  ),
+  libffi,
+  libsqlite,
+  libzlib,
   condaForge(
     "linux-aarch64",
     "liblzma-5.8.5-h5bc82ec_0.conda",
@@ -81,29 +67,16 @@ const conda = [
     "66d4d6201d52b4e3679dcfcc73658902a1cfb1a096f9d72a7b2d93d78e13948a",
     37_956,
   ),
-  condaForge(
-    "linux-aarch64",
-    "ncurses-6.6-h2b6f883_1.conda",
-    "d69a04914139627f0a6bfd19412d6c7f1e37edc896af84a6011e07e8bc1e69fa",
-    955_422,
-  ),
-  condaForge(
-    "linux-aarch64",
-    "readline-8.3-hc79d7d1_2.conda",
-    "0799c1e47d1a2a6e1815f555251eb39c4ca8f570ef2597bec7dd3b708f2eddeb",
-    401_156,
-  ),
-  condaForge(
-    "linux-aarch64",
-    "openssl-3.5.10-he6ad1d5_0.conda",
-    "3777c7dcf266009fb0fec6577aac04d6bda0fe1a69d6daed712815aae7ac4e02",
-    3_665_072,
-  ),
+  ncurses,
+  readline,
+  openssl,
 ];
 
 export const python: EnvSpec = {
   id: "python",
-  title: "Python 3.13",
+  title: "Python",
+  tagline: "CPython 3.13 と標準ライブラリ。ty の型チェックつき",
+  badge: { label: "Py", hue: 235 },
   assets: [...conda, ty],
   setup: [
     ...unpackConda(conda),

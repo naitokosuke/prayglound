@@ -17,9 +17,16 @@ export interface EnvAsset {
   readonly size?: number;
 }
 
+export interface EnvBadge {
+  readonly label: string;
+  readonly hue: number;
+}
+
 export interface EnvSpec {
   readonly id: string;
   readonly title: string;
+  readonly tagline?: string;
+  readonly badge?: EnvBadge;
   /** 外から取るファイル。Linux に最初からある道具だけを使う環境は空にする */
   readonly assets: readonly EnvAsset[];
   /** ビルド。$ASSETS に取得したファイル、$PREFIX に入れる先がある。assets が空なら要らない */
@@ -49,6 +56,8 @@ const SHA256 = /^[0-9a-f]{64}$/u;
 const ID = /^[a-z0-9][a-z0-9-]*$/u;
 const NAME = /^[A-Za-z0-9._-]+$/u;
 
+const BADGE_LABEL = /^[A-Za-z0-9+#]{1,3}$/u;
+
 const EXTENSION = /^\.[A-Za-z0-9]+$/u;
 
 const validateLanguageServer = (server: LanguageServerSpec): string[] => {
@@ -62,6 +71,17 @@ const validateLanguageServer = (server: LanguageServerSpec): string[] => {
   }
   for (const extension of extensions.filter((candidate) => !EXTENSION.test(candidate))) {
     errors.push(`languageServer.languages: "${extension}" はドットから始まる拡張子にする`);
+  }
+  return errors;
+};
+
+const validateBadge = (badge: EnvBadge): string[] => {
+  const errors: string[] = [];
+  if (!BADGE_LABEL.test(badge.label)) {
+    errors.push(`badge.label "${badge.label}" は 1 から 3 文字にする`);
+  }
+  if (!(badge.hue >= 0 && badge.hue < 360)) {
+    errors.push(`badge.hue ${String(badge.hue)} は 0 以上 360 未満にする`);
   }
   return errors;
 };
@@ -96,6 +116,9 @@ export const validateEnvSpec = (spec: EnvSpec): string[] => {
   }
   if (spec.languageServer !== undefined) {
     errors.push(...validateLanguageServer(spec.languageServer));
+  }
+  if (spec.badge !== undefined) {
+    errors.push(...validateBadge(spec.badge));
   }
   return errors;
 };
@@ -132,6 +155,7 @@ export const installScript = (spec: EnvSpec): string => {
     'cd "$PREFIX"',
     ...spec.setup,
     `( ${spec.ready} )`,
+    ...spec.assets.map((asset) => `rm -f "$ASSETS"/${shellQuote(asset.name)}`),
     `echo "prayglound: ${spec.id} をビルドした"`,
   );
   return `${lines.join("\n")}\n`;

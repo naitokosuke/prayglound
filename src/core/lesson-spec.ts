@@ -42,6 +42,7 @@ export interface LessonExpect {
 export interface LessonSpec {
   readonly id: string;
   readonly title: string;
+  readonly description?: string;
   /** 使う環境の id (EnvSpec.id) */
   readonly env: string;
   /** lessons/<id>/ にあるファイル。ゲストの ~/lessons/<id>/ に同じ名前で置く */

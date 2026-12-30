@@ -26,7 +26,13 @@ export const bunRuntime: NpmPackage = [
 ];
 
 /** bun を $PREFIX/bin に置く setup の行 */
-export const unpackBun = `mkdir -p bin && tar -xzf "$ASSETS/${npmAsset(bunRuntime).name}" --strip-components=2 -C bin package/bin/bun`;
+const sharedBun = `$HOME/.local/share/prayglound/shared/bun-${bunRuntime[1]}`;
+
+export const unpackBun = [
+  `mkdir -p bin "${sharedBun}"`,
+  `{ "${sharedBun}/bun" --version >/dev/null 2>&1 || tar -xzf "$ASSETS/${npmAsset(bunRuntime).name}" --strip-components=2 -C "${sharedBun}" package/bin/bun; }`,
+  `ln -f "${sharedBun}/bun" bin/bun`,
+].join(" && ");
 
 /** node_modules に置く型のパッケージ */
 const types: readonly NpmPackage[] = [
@@ -87,7 +93,9 @@ const tsconfig = {
 
 export const bunEnv: EnvSpec = {
   id: "bun",
-  title: "Bun 1.4 (JavaScript、TypeScript)",
+  title: "TypeScript",
+  tagline: "Bun 1.4 で動かす TypeScript と JavaScript。型エラーつき",
+  badge: { label: "TS", hue: 255 },
   assets: [npmAsset(bunRuntime), typescript, ...types.map((pkg) => npmAsset(pkg))],
   setup: [
     unpackBun,

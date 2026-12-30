@@ -1,9 +1,9 @@
 import type { LessonSpec } from "../../src/core/lesson-spec.ts";
 
-/** use strict の下では、打ち間違えた変数名を perl -c が動かす前に見つける */
 export const perlTypo: LessonSpec = {
   id: "perl-typo",
   title: "打ち間違いを perl -c で見つける",
+  description: "use strict の下では、打ち間違えた変数名を perl -c が動かす前に見つける",
   env: "perl",
   files: ["report.pl"],
   run: "perl -c report.pl",

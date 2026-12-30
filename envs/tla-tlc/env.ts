@@ -11,7 +11,9 @@ import type { EnvSpec } from "../../src/core/env-spec.ts";
  */
 export const tlaTlc: EnvSpec = {
   id: "tla-tlc",
-  title: "TLA+ と TLC",
+  title: "TLA+",
+  tagline: "仕様を書き、TLC で全状態を検査する",
+  badge: { label: "TLA", hue: 20 },
   assets: [
     {
       name: "jdk4py.whl",

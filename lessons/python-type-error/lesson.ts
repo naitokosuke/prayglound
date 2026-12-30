@@ -1,9 +1,9 @@
 import type { LessonSpec } from "../../src/core/lesson-spec.ts";
 
-/** 型注釈と合わない代入を、ty check は動かす前に見つける */
 export const pythonTypeError: LessonSpec = {
   id: "python-type-error",
   title: "型エラーを ty で見つける",
+  description: "型注釈と合わない代入を、ty check は動かす前に見つける",
   env: "python",
   files: ["greet.py"],
   run: "ty check greet.py",

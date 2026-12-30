@@ -1,9 +1,9 @@
 import type { LessonSpec } from "../../src/core/lesson-spec.ts";
 
-/** JSON から条件に合うものを選んで数える */
 export const jqBasics: LessonSpec = {
   id: "jq-basics",
   title: "jq で JSON を絞り込む",
+  description: "JSON から条件に合うものを選んで数える",
   env: "jq",
   files: ["people.json", "adults.jq"],
   run: "jq -r -f adults.jq people.json",

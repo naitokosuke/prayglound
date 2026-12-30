@@ -10,6 +10,8 @@ import type { EnvSpec } from "../../src/core/env-spec.ts";
 export const jq: EnvSpec = {
   id: "jq",
   title: "jq",
+  tagline: "JSON を絞り込み、作り変える",
+  badge: { label: "jq", hue: 55 },
   assets: [
     {
       name: "jq-linux-arm64",

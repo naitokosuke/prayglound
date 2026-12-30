@@ -25,6 +25,19 @@ test("ハッシュと url の間違いを見つける", () => {
   expect(validateEnvSpec(bad)).toHaveLength(3);
 });
 
+test("ビルドを確かめたあと、取得したファイルを消してディスクを空ける", () => {
+  const script = installScript(spec);
+  expect(script.indexOf("( test -f a.jar )")).toBeLessThan(
+    script.indexOf(`rm -f "$ASSETS"/'a.jar'`),
+  );
+  expect(script).toContain(`rm -f "$ASSETS"/'a.jar'`);
+});
+
+test("印の文字数と色相の間違いを見つける", () => {
+  expect(validateEnvSpec({ ...spec, badge: { label: "Py", hue: 235 } })).toEqual([]);
+  expect(validateEnvSpec({ ...spec, badge: { label: "Python", hue: 360 } })).toHaveLength(2);
+});
+
 test("ビルド済みなら setup の前に抜ける", () => {
   const script = installScript(spec);
   expect(script.indexOf("ビルド済み")).toBeLessThan(script.indexOf('cp "$ASSETS/a.jar"'));
