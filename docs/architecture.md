@@ -91,6 +91,19 @@ lessons/<id>/lesson.ts (宣言: 使う環境、置くファイル、実行する
   画面は計測表に、smoke は終了コードに出す。書き換えたときは突き合わせない
 ```
 
+## 画面
+
+```text
+TopBar      状態、共有リンク、テーマ
+SidePanel   言語 (環境) と例の一覧。環境ごとのビルドの状態を出す
+EditorCard  例の説明、ファイルのタブとエディタ、実行するコマンド
+ResultCard  出力、端末、検査、ビルドログ、計測
+```
+
+- 言語の名前、説明 (`tagline`)、印 (`badge`) は環境の宣言から、例の説明 (`description`) は例の宣言から出す。画面は道具を知らない
+- 「検査」は登録されたすべての例を元のファイルで実行し、`expect` と突き合わせる (`src/app/useChecks.ts`)。smoke と同じ確かめをブラウザの中で行う
+- 選んだ環境と例は URL の `#/<環境>/<例>` に出す。書き換えたときの共有リンクは、ファイルとコマンドを deflate して後ろに足す (`src/app/share.ts`)
+
 ## 配信
 
 ```text
@@ -111,4 +124,4 @@ unkernel はイメージを Range 要求で少しずつ読み、すべての応�
 1. カーネルを Worker で動かし、データディスクを OPFS にする (速い)。cross-origin isolated なら複数 CPU
 2. 上海の例 (期待する結果の突き合わせは smoke と CI で行っている)
 3. ゲストからパッケージの取得元に届く道 (Wisp プロキシか、取得元ごとの中継)。届けば Linux の中で `pip install` や `npm install` が使える
-4. conda-forge にある他の言語 (Ruby、Go、R、Lua など) と、形式手法の 2 つ目の道具 (Quint か Alloy)
+4. conda-forge にある他の言語 (R、PHP、Julia など) と、形式手法の 2 つ目の道具 (Quint か Alloy)

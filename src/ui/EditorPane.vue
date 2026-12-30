@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pane">
-    <TabList label="ファイル" :tabs="tabs()" :selected="current" @select="select" />
+    <TabList class="tabs" label="ファイル" :tabs="tabs()" :selected="current" @select="select" />
     <div ref="host" class="host" />
   </div>
 </template>
@@ -107,6 +107,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   height: 100%;
+}
+.tabs {
+  font-family: var(--font-mono);
 }
 .host {
   flex: 1;

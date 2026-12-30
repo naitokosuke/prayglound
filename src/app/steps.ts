@@ -105,11 +105,34 @@ export const runLesson = async (
   recorder.record(lesson.title, ms, [...notes, ...extra].join("、"));
 };
 
+export interface CheckOutcome {
+  readonly errors: readonly string[];
+  readonly ms: number;
+  readonly summary: string | undefined;
+}
+
+export const checkLesson = async (
+  env: Environment,
+  lesson: LessonSpec,
+  files: Draft["files"],
+): Promise<CheckOutcome> => {
+  await Promise.all(
+    files.map((file) => writeTextFile(env, `${lessonDir(lesson)}/${file.name}`, file.content)),
+  );
+  const t0 = now();
+  const { code, stdout, stderr } = await runScript(env, lessonScript(lesson), () => {});
+  return {
+    errors: checkExpect(lesson, { exitCode: code, stdout, stderr }),
+    ms: now() - t0,
+    summary: summarize(lesson, { stdout, stderr }),
+  };
+};
+
 /** Linux を起動して端末を開く。起動と最初のコマンドの時間を記録する */
 export const startLinux = async (
   persistent: boolean,
   record: Recorder["record"],
-): Promise<{ env: Environment; terminal: TerminalSession }> => {
+): Promise<{ env: Environment; terminal: TerminalSession; persistence: Persistence }> => {
   const t0 = now();
   // unkernel は 1 MB を超える。最初の描画を待たせないよう、使うときに読み込む
   const { bootUnkernel } = await import("../runtime/unkernel.ts");
@@ -122,5 +145,5 @@ export const startLinux = async (
   const t1 = now();
   await env.exec(["/bin/true"]);
   record("最初のコマンド", now() - t1);
-  return { env, terminal: await env.openTerminal({ cols: 100, rows: 30 }) };
+  return { env, terminal: await env.openTerminal({ cols: 100, rows: 30 }), persistence };
 };

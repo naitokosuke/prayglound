@@ -1,4 +1,5 @@
 import type { Catalog } from "../core/catalog.ts";
+import type { EnvBadge, EnvSpec } from "../core/env-spec.ts";
 import type { LessonSpec } from "../core/lesson-spec.ts";
 import { envs } from "../../envs/index.ts";
 import { lessons } from "../../lessons/index.ts";
@@ -23,3 +24,11 @@ export const readLessonFile = (lesson: LessonSpec, name: string): Promise<string
     ? Promise.reject(new Error(`lessons/${lesson.id}/${name} がありません`))
     : load();
 };
+
+const HUE_STEP = 47;
+
+export const badgeOf = (spec: EnvSpec): EnvBadge =>
+  spec.badge ?? {
+    label: spec.id.slice(0, 2),
+    hue: (spec.id.length * HUE_STEP) % 360,
+  };

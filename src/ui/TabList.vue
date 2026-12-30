@@ -61,31 +61,47 @@ const move = (event: KeyboardEvent): void => {
   display: flex;
   gap: 2px;
   overflow-x: auto;
+  padding-inline: 6px;
   border-bottom: 1px solid var(--border);
   scrollbar-width: none;
 }
 .tab {
+  position: relative;
   flex: none;
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 10px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--fg-muted);
   font: inherit;
   font-size: 0.8125rem;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 120ms;
 
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 8px;
+    inset-block-end: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+  }
   &:hover {
     color: var(--fg);
   }
   &[aria-selected="true"] {
-    border-bottom-color: var(--accent);
     color: var(--fg);
+    font-weight: 600;
+  }
+  &[aria-selected="true"]::after {
+    background: var(--accent);
   }
   &:focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: -2px;
+    outline-offset: -4px;
+    border-radius: var(--radius-small);
   }
 }
 </style>

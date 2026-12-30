@@ -4,75 +4,96 @@
   box-sizing: border-box;
 }
 
-/* 色は全部ここで決める。部品はこの変数だけを使う */
 :root {
   color-scheme: light dark;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans:
+    "Inter", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --editor-bg: #ffffff;
-  --fg: #1f2328;
-  --fg-muted: #656d76;
-  --border: #d8dee4;
-  --border-strong: #c3cad1;
-  --accent: #0969da;
-  --on-accent: #ffffff;
-  --selection: #b6d6fb;
-  --active-line: #f3f6fa;
-  --search-match: #fff1a8;
-  --shadow: rgb(31 35 40 / 0.15);
-  --success: #1a7f37;
-  --danger: #cf222e;
-  --warning-bg: #fff8c5;
-  --warning-fg: #6a4b00;
+  --bg: light-dark(#f4f5f8, #08090c);
+  --surface: light-dark(#ffffff, #0f1116);
+  --surface-raised: light-dark(#eef0f4, #171a21);
+  --surface-hover: light-dark(#e9ebf1, #1c2029);
+  --editor-bg: light-dark(#ffffff, #0c0e12);
+  --terminal-bg: #0a0b0e;
+  --terminal-fg: #e6e8ee;
+  --fg: light-dark(#16181d, #e9ebf1);
+  --fg-muted: light-dark(#5a6170, #949cab);
+  --fg-subtle: light-dark(#858c9a, #626a79);
+  --border: light-dark(#e3e5eb, #1d2129);
+  --border-strong: light-dark(#cdd0d9, #2c313c);
+  --accent: light-dark(oklch(0.53 0.23 281), oklch(0.74 0.16 287));
+  --accent-strong: light-dark(oklch(0.47 0.24 281), oklch(0.8 0.14 287));
+  --accent-soft: light-dark(oklch(0.53 0.23 281 / 0.1), oklch(0.74 0.16 287 / 0.14));
+  --accent-alt: light-dark(oklch(0.62 0.16 215), oklch(0.82 0.13 200));
+  --on-accent: light-dark(#ffffff, #0b0c10);
+  --selection: light-dark(oklch(0.53 0.23 281 / 0.18), oklch(0.74 0.16 287 / 0.3));
+  --active-line: light-dark(#f5f6fa, #12151b);
+  --search-match: light-dark(#ffe58a, #6b5300);
+  --shadow: light-dark(rgb(22 24 29 / 0.12), rgb(0 0 0 / 0.55));
+  --success: light-dark(oklch(0.52 0.15 152), oklch(0.78 0.17 152));
+  --success-soft: light-dark(oklch(0.52 0.15 152 / 0.12), oklch(0.78 0.17 152 / 0.14));
+  --danger: light-dark(oklch(0.55 0.21 25), oklch(0.72 0.18 22));
+  --danger-soft: light-dark(oklch(0.55 0.21 25 / 0.1), oklch(0.72 0.18 22 / 0.14));
+  --warning-bg: light-dark(#fff6d6, #2c2405);
+  --warning-fg: light-dark(#6b4c00, #f0cd6a);
 
-  --syntax-keyword: #cf222e;
-  --syntax-string: #0a3069;
-  --syntax-number: #0550ae;
-  --syntax-comment: #6e7781;
-  --syntax-function: #8250df;
-  --syntax-type: #953800;
-  --syntax-property: #0550ae;
-  --syntax-definition: #24292f;
-  --syntax-punctuation: #57606a;
+  --syntax-keyword: light-dark(oklch(0.5 0.22 300), oklch(0.77 0.14 305));
+  --syntax-string: light-dark(oklch(0.48 0.13 150), oklch(0.82 0.13 150));
+  --syntax-number: light-dark(oklch(0.55 0.16 50), oklch(0.82 0.12 65));
+  --syntax-comment: light-dark(#8b92a0, #5f6776);
+  --syntax-function: light-dark(oklch(0.5 0.17 250), oklch(0.78 0.12 245));
+  --syntax-type: light-dark(oklch(0.52 0.12 195), oklch(0.83 0.1 190));
+  --syntax-property: light-dark(oklch(0.48 0.14 230), oklch(0.8 0.09 225));
+  --syntax-definition: light-dark(#16181d, #e9ebf1);
+  --syntax-punctuation: light-dark(#6b7280, #8b93a2);
+
+  --radius: 10px;
+  --radius-small: 6px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --editor-bg: #0d1117;
-    --fg: #e6edf3;
-    --fg-muted: #8d96a0;
-    --border: #30363d;
-    --border-strong: #3d444d;
-    --accent: #4493f8;
-    --on-accent: #0d1117;
-    --selection: #264f78;
-    --active-line: #161b22;
-    --search-match: #6e5800;
-    --shadow: rgb(0 0 0 / 0.5);
-    --success: #3fb950;
-    --danger: #f85149;
-    --warning-bg: #3b2e00;
-    --warning-fg: #f2cc60;
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 
-    --syntax-keyword: #ff7b72;
-    --syntax-string: #a5d6ff;
-    --syntax-number: #79c0ff;
-    --syntax-comment: #8b949e;
-    --syntax-function: #d2a8ff;
-    --syntax-type: #ffa657;
-    --syntax-property: #79c0ff;
-    --syntax-definition: #e6edf3;
-    --syntax-punctuation: #8b949e;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

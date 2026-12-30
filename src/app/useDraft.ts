@@ -18,13 +18,29 @@ export interface Draft {
   readonly revision: number;
 }
 
-const loadDraft = async (lesson: LessonSpec, revision: number): Promise<Draft> => ({
+export const loadDraft = async (lesson: LessonSpec, revision: number): Promise<Draft> => ({
   lessonId: lesson.id,
   files: await Promise.all(
     lesson.files.map(async (name) => ({ name, content: await readLessonFile(lesson, name) })),
   ),
   run: lesson.run,
   edited: false,
+  revision,
+});
+
+interface Shared {
+  readonly files: Readonly<Record<string, string>>;
+  readonly run: string;
+}
+
+const withShared = (draft: Draft, shared: Shared, revision: number): Draft => ({
+  ...draft,
+  files: draft.files.map((file) => ({
+    name: file.name,
+    content: shared.files[file.name] ?? file.content,
+  })),
+  run: shared.run,
+  edited: true,
   revision,
 });
 
@@ -41,7 +57,8 @@ export const useDraft = (lesson: () => LessonSpec | undefined) => {
       draft.value = next;
     }
   };
-  watch(lesson, () => void reset(), { immediate: true });
+  const loaded = reset();
+  watch(lesson, () => void reset());
   const change = (patch: Partial<Pick<Draft, "files" | "run">>): void => {
     if (draft.value !== undefined) {
       draft.value = { ...draft.value, ...patch, edited: true };
@@ -56,8 +73,14 @@ export const useDraft = (lesson: () => LessonSpec | undefined) => {
   const setRun = (run: string): void => {
     change({ run });
   };
+  const restore = (shared: Shared): void => {
+    if (draft.value !== undefined) {
+      revision += 1;
+      draft.value = withShared(draft.value, shared, revision);
+    }
+  };
   /** 実行に使う写し。まだ読めていなければ元のファイルを読む */
   const forRun = (current: LessonSpec): Promise<Draft> =>
     draft.value?.lessonId === current.id ? Promise.resolve(draft.value) : loadDraft(current, 0);
-  return { draft, edit, setRun, reset, forRun };
+  return { draft, loaded, edit, setRun, reset, restore, forRun };
 };

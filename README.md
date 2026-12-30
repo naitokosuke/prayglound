@@ -14,21 +14,29 @@
   - Perl 5.40 (Debian にあるもの。エディタには Perl Navigator が perl -c の文法エラーを出す)
   - jq (公式の静的バイナリ)
   - TLA+ と TLC (OpenJDK 25 と tla2tools.jar)
-- 環境ごとの例を選んで実行する (⌘/Ctrl+Enter)。ファイルはエディタ (色分け、Tab で字下げ、補完。言語サーバのある環境では型エラーの下線、hover、定義へ移動) で書き換えられ、出力は実行ごとに終了コードと時間付きで並ぶ。各段階の時間は「計測」タブに出る
-  - シェルで単語を数える、引用し忘れを ShellCheck で見つける、Python で注文を集計する、型エラーを ty で見つける、TypeScript で素数を数える、型エラーで止まるのを見る、Perl で CSV を集計する、打ち間違いを perl -c で見つける、jq で JSON を絞り込む、DieHard を TLC で検査する
+  - AWK (Debian にある mawk 1.3)
+  - Lua 5.4 (conda-forge)
+  - Ruby 3.4 (conda-forge の Ruby と標準ライブラリ。`irb` も使える)
+  - SQLite 3.55 (conda-forge の `sqlite3`)
+  - Go 1.27 (公式の tarball。標準ライブラリのよく使うパッケージを先にコンパイルしておくので、初回のビルドだけ数分かかる。そのあとの `go run` は数秒)
+  - Deno 2.9 (公式のバイナリ)
+- 左の一覧から言語と例を選んで実行する (⌘/Ctrl+Enter)。ファイルはエディタ (色分け、Tab で字下げ、補完。言語サーバのある環境では型エラーの下線、hover、定義へ移動) で書き換えられ、出力は実行ごとに終了コードと時間付きで並ぶ
+- 「検査」タブの「すべて検査」で、登録されたすべての例を順に実行し、終了コードと出力を期待する値と突き合わせる。どの言語が動いているかが一目で分かる
+- 「共有」で、選んだ言語と例、書き換えたファイルとコマンドを載せた URL をコピーする。開いた人は同じ状態から始められる
+- 画面は明るい色と暗い色を切り替えられ、エディタと結果の境目は動かせる。各段階の時間は「計測」タブに出る
 
 ## 道具と例を足す
 
-1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、ビルドのシェル、ビルド済みかを確かめるコマンド)。Debian に最初からある道具だけを使うなら、取るファイルとビルドは空でよい。標準入出力で LSP を話す言語サーバがあれば `languageServer` に起動コマンドと拡張子を書くと、エディタにつながる
+1. `envs/<id>/env.ts` に環境を宣言する (`EnvSpec`: 取るファイルの url と sha256、ビルドのシェル、ビルド済みかを確かめるコマンド。画面に出す説明 `tagline` と印 `badge`)。Debian に最初からある道具だけを使うなら、取るファイルとビルドは空でよい。標準入出力で LSP を話す言語サーバがあれば `languageServer` に起動コマンドと拡張子を書くと、エディタにつながる
 2. `envs/index.ts` の一覧に加える
-3. 例を付けるなら `lessons/<id>/lesson.ts` に宣言し (`LessonSpec`: 使う環境、置くファイル、実行するコマンド、出力から拾う要約と期待する値)、ファイルを同じディレクトリに置いて `lessons/index.ts` に加える
+3. 例を付けるなら `lessons/<id>/lesson.ts` に宣言し (`LessonSpec`: 使う環境、説明、置くファイル、実行するコマンド、出力から拾う要約と期待する値)、ファイルを同じディレクトリに置いて `lessons/index.ts` に加える
 
 画面の選択肢、`fetch-assets`、`smoke` はこの一覧だけを見るので、ほかに変えるところはない。見本は次のとおり
 
 - バイナリ 1 つ: `envs/jq`
 - 公式の npm パッケージを展開し、型のパッケージと言語サーバを並べる: `envs/bun` (`envs/npm.ts` が url と展開の行を作る)
 - JavaScript の言語サーバを Bun で動かす: `envs/shell` (bash-language-server の npm パッケージを並べ、ShellCheck を足す)、`envs/perl` (Perl Navigator)
-- conda-forge のパッケージを並べ、PyPI の wheel から言語サーバを足す: `envs/python` (`envs/conda-forge.ts` が url と展開の行を作る)。conda-forge は aarch64 向けに Ruby、Go、R、Lua、Julia なども配っているので、同じ形で足せる
+- conda-forge のパッケージを並べ、PyPI の wheel から言語サーバを足す: `envs/python` (`envs/conda-forge.ts` が url と展開の行を作る)。共有ライブラリの宣言は `envs/conda-libs.ts` にまとめてあり、`envs/lua`、`envs/ruby`、`envs/sqlite` が同じ形で使う。conda-forge は aarch64 向けに R、PHP、Julia なども配っているので、同じ形で足せる
 
 ゲストは aarch64 の Debian 13 (glibc 2.41) なので、linux-aarch64 (arm64) 向けのバイナリを選ぶ
 
@@ -46,7 +54,7 @@ vp run fetch-assets   # Debian のイメージ (78 MB) と環境のファイル�
 vp dev
 ```
 
-http://localhost:5173/ を開くと Linux が起動し、選んだ環境をビルドする。例を選んで ⌘/Ctrl+Enter で実行する。かかった時間は「計測」タブからコピーできる
+http://localhost:5173/ を開くと Linux が起動し、選んだ環境をビルドする。左の一覧から言語と例を選んで ⌘/Ctrl+Enter で実行する。かかった時間は「計測」タブからコピーできる
 
 - 対応ブラウザは JSPI を持つもの (Chrome / Edge 137 以上、Firefox 153 以上、Safari 27 以上)
 - ビルドした環境は IndexedDB に残り、2 回目は取得を飛ばす。`?fresh=1` を付けると毎回まっさらから始める

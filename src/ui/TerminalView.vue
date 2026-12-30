@@ -31,8 +31,15 @@ onMounted(async () => {
   const terminal = new Terminal({
     convertEol: false,
     cursorBlink: true,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    fontSize: 14,
+    fontFamily: '"JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace',
+    fontSize: 13,
+    lineHeight: 1.25,
+    theme: {
+      background: "#0a0b0e",
+      foreground: "#e6e8ee",
+      cursor: "#a99bff",
+      selectionBackground: "#3a3470",
+    },
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
@@ -80,7 +87,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   min-height: 320px;
-  background: #000;
-  padding: 6px;
+  padding: 10px 4px 4px 12px;
+  background: var(--terminal-bg);
 }
 </style>
