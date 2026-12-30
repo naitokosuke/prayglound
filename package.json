@@ -29,7 +29,7 @@
     "temporal-polyfill-lite": "^1.0.3",
     "unkernel": "0.3.0-261211-8c60aa6",
     "vscode-jsonrpc": "^10.0.2",
-    "vue": "^3.6.0-rc.21"
+    "vue": "3.6.0-rc.17"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",

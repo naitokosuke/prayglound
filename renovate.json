@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>naitokosuke/renovate-config"]
+  "extends": ["github>naitokosuke/renovate-config"],
+  "packageRules": [
+    {
+      "description": "Vue 3.6.0-rc.21 changed how Vapor passes props and Vize 0.935 still compiles the old form, which leaves the page blank. Hold Vue until Vize supports it.",
+      "matchPackageNames": ["vue"],
+      "enabled": false
+    }
+  ]
 }
