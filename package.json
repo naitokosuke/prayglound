@@ -40,7 +40,6 @@
     "tsrs": "7.1.0",
     "typescript": "7.1.2",
     "typescript-native": "npm:typescript@7.1.2",
-    "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "^0.935.0"
   },
