@@ -183,15 +183,11 @@ settings:
 
 catalogs:
   default:
-    vite:
-      specifier: npm:@voidzero-dev/vite-plus-core@8.4.5000
-      version: 8.4.5000
     vite-plus:
       specifier: 1.12.0
       version: 1.12.0
 
-overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
+packageExtensionsChecksum: sha256-bZzeOBxt53Xj0Mxtd3sC53AAuNnqGHSx0UClOLiw2k0=
 
 importers:
 
@@ -270,9 +266,6 @@ importers:
       typescript-native:
         specifier: npm:typescript@7.1.2
         version: typescript@7.1.2
-      vite:
-        specifier: 'catalog:'
-        version: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)'
       vite-plus:
         specifier: 'catalog:'
         version: 1.12.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(jsdom@31.3.0)(typescript@7.1.2)
@@ -341,6 +334,9 @@ packages:
     resolution: {integrity: sha512-Xys51p6qK30VVwFZXKW5mr0VTYUvWfpsFJ4sOn5VuzULRAWP1MubExcJAUj1s5UDi5duPaFOpvSOTBokqUvKeQ==}
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      vite:
+        optional: true
 
   '@cloudflare/workerd-darwin-64@1.20261208.1':
     resolution: {integrity: sha512-lUJd9RX0Br8dO7ck9eq7U0LJarHAau54RX70HZRhTTjrYesfD0uFbaJojgEm5LcPY5swkj90qKiGmg38wFe4Aw==}
@@ -1471,6 +1467,8 @@ packages:
       vite: ^7.3.0 || ^8.0.0
       vite-plus: '>=0.2.3'
     peerDependenciesMeta:
+      vite:
+        optional: true
       vite-plus:
         optional: true
 
@@ -2399,8 +2397,9 @@ snapshots:
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261217.1)
       miniflare: 5.20261217.1(@types/node@26.6.12)
       unenv: 2.0.0-rc.24
-      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)'
       ws: 8.23.1
+    optionalDependencies:
+      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)'
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -3388,9 +3387,9 @@ snapshots:
       jsonc-parser: 3.3.1
       picomatch: 4.0.7
       tinyglobby: 0.2.17
-      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)'
       vize: 0.935.0(vue@3.6.0-rc.17(typescript@7.1.2))
     optionalDependencies:
+      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(typescript@7.1.2)'
       vite-plus: 1.12.0(@types/node@26.6.12)(@vitest/ui@5.1.2)(jsdom@31.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - '@farmfe/core'
