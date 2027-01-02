@@ -37,7 +37,7 @@
     "@vizejs/vite-plugin": "^0.935.0",
     "cf": "^1.4.0",
     "jsdom": "^31.3.0",
-    "tsrs": "7.1.0",
+    "tsrs": "7.1.1",
     "typescript": "7.1.2",
     "typescript-native": "npm:typescript@7.1.2",
     "vite-plus": "catalog:",
